@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sustentación 3D · Subestación 44/13,2 kV · datos editables</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#070b14;--pan:rgba(13,18,30,.93);--line:rgba(255,255,255,.12);--tx:#d9e2ec;--mut:#8796a8;--acc:#3b82f6;--mag:#d946ef;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;overflow:hidden}
+canvas#cv{position:fixed;inset:0;display:block;cursor:grab}
+canvas#cv:active{cursor:grabbing}
+.mono{font-family:Consolas,"Cascadia Mono",Menlo,monospace}
+#top{position:fixed;left:0;right:0;top:0;z-index:20;padding:10px 16px 8px;background:linear-gradient(#070b14f0,#070b14b0 70%,transparent)}
+#top .row{display:flex;align-items:center;gap:14px}
+.badge{border:1px solid #2a4a7a;color:#7fb2ff;border-radius:6px;padding:4px 10px;font-size:12px;letter-spacing:.06em;white-space:nowrap}
+#steptitle{font-size:14px;color:#c7d2e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#steptitle b{color:#fff}
+#counter{margin-left:auto;font-size:12px;color:#9fb3c8;border:1px solid var(--line);border-radius:6px;padding:4px 10px;white-space:nowrap}
+.tbtn{background:#111827;border:1px solid var(--line);color:#cbd5e1;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+.tbtn:hover{border-color:var(--acc);color:#fff}
+.tbtn.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#prog{display:flex;gap:6px;margin-top:9px}
+#prog div{flex:1;height:6px;border-radius:4px;background:#1f2937;cursor:pointer;position:relative}
+#prog div.done{background:#2563eb}
+#prog div.cur{background:linear-gradient(90deg,#2563eb,#a855f7)}
+#prog div:hover::after{content:attr(data-t);position:absolute;top:10px;left:0;font-size:11px;color:#cbd5e1;background:#0f172a;border:1px solid var(--line);padding:2px 6px;border-radius:4px;white-space:nowrap}
+#beats{position:fixed;left:16px;top:78px;z-index:15;display:flex;gap:6px;flex-wrap:wrap;max-width:420px}
+#beats button{background:#0f172acc;border:1px solid var(--line);color:#cbd5e1;border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer}
+#beats button.on{background:#1e3a8a;border-color:#3b82f6;color:#fff}
+.panel{position:fixed;z-index:15;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 12px 40px #0008;max-height:calc(100vh - 260px);overflow:auto}
+#left{left:16px;top:116px;width:380px}
+#right{right:16px;top:78px;width:350px}
+.panel .kick{font-size:10.5px;letter-spacing:.12em;color:#f87171;text-transform:uppercase}
+.panel .kick.b{color:#60a5fa}
+.panel h3{margin:3px 0 8px;font-size:16px;color:#fff}
+.panel .sec{font-size:10.5px;letter-spacing:.12em;color:#f59e0b;text-transform:uppercase;margin:10px 0 4px}
+.rowk{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed #ffffff10;font-size:12.5px}
+.rowk .v{font-family:Consolas,Menlo,monospace;color:#f8fafc;text-align:right}
+.rowk .v.hl{color:#facc15}
+.tag{font-size:9.5px;border:1px solid #334155;color:#94a3b8;border-radius:4px;padding:1px 5px;font-family:Consolas,monospace}
+.tag.NORMA{border-color:#7c3aed;color:#c4b5fd}.tag.CALC{border-color:#1d4ed8;color:#93c5fd}.tag.DATO{border-color:#0f766e;color:#5eead4}
+.chk{display:inline-block;margin:6px 6px 0 0;font-size:11px;border:1px solid #166534;color:#86efac;border-radius:5px;padding:3px 7px;font-family:Consolas,monospace}
+.chk.w{border-color:#92400e;color:#fcd34d}.chk.x{border-color:#991b1b;color:#fca5a5}
+.note{font-size:12px;color:#9fb3c8;margin-top:8px;line-height:1.45}
+#card{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:20;width:min(760px,calc(100vw - 32px));background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 12px 40px #000a}
+#card .hd{display:flex;align-items:center;gap:10px;font-size:11px;color:#93c5fd}
+#card .hd .pill{border:1px solid #1e40af;border-radius:5px;padding:2px 7px}
+#card h2{margin:6px 0 4px;font-size:17px;color:#fff}
+#card p{margin:0;font-size:13.5px;line-height:1.5;color:#cbd5e1}
+#card .nav{position:absolute;right:14px;top:10px;display:flex;gap:6px}
+#card .nav button{background:#111827;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px}
+#card .nav button.p{background:#1d4ed8;border-color:#1d4ed8}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:10}
+.lb{position:absolute;transform:translate(-50%,-120%);background:#0b1220e8;border:1px solid #334155;color:#e2e8f0;font-size:11.5px;border-radius:6px;padding:3px 8px;white-space:nowrap;font-family:Consolas,Menlo,monospace}
+.lb::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#3b82f6;margin-right:6px;vertical-align:middle}
+.lb.h{border-color:#d946ef;color:#fff}.lb.h::before{background:#d946ef}
+.lb.g::before{background:#22c55e}.lb.y::before{background:#f59e0b}
+#ov{position:fixed;inset:70px 16px 150px 16px;z-index:16;display:none;align-items:center;justify-content:center}
+#ov .box{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px 18px;max-width:1150px;width:100%;max-height:100%;overflow:auto;box-shadow:0 20px 60px #000c}
+#ov .frm{display:flex;gap:18px;align-items:flex-start}#ov .fcol{flex:1;min-width:0}#ov .frm label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#cbd5e1;margin:3px 0}
+#ov input{background:#0b1220;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;font-family:Consolas,monospace;font-size:12.5px}#ov input:focus{outline:none;border-color:#a78bfa}
+#ov .frmt td{padding:3px 4px}#ov .sec{color:#93c5fd;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin:4px 0 6px}
+#ov button.sb,#ov button.xb,#ov button.big{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}#ov button.xb{padding:3px 8px;color:#fca5a5}#ov button.big{background:#7c3aed;border-color:#a78bfa;color:#fff;font-weight:700;padding:9px 18px}
+#ov h3{margin:0 0 10px;color:#fff;font-size:18px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cards>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0f172a}
+.cards .k{font-size:10.5px;letter-spacing:.1em;color:#94a3b8;text-transform:uppercase}
+.cards .v{font-size:22px;font-weight:700;color:#a78bfa;font-family:Consolas,monospace;margin:4px 0}
+.cards .s{font-size:11.5px;color:#9fb3c8}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;font-family:Consolas,Menlo,monospace}
+table.t th{background:#111c33;color:#93c5fd;text-align:left;padding:6px;border-bottom:1px solid #334155;font-weight:600}
+table.t td{padding:5px 6px;border-bottom:1px solid #ffffff12;color:#e2e8f0}
+table.t tr.tot td{color:#facc15;font-weight:700}
+.portada{max-width:640px}
+.portada .k{font-size:11px;letter-spacing:.14em;color:#93c5fd}
+.portada h1{margin:6px 0 10px;font-size:30px;color:#fff;line-height:1.15}
+.portada h1 span{color:#a78bfa}
+.portada .who{display:flex;gap:10px;margin-top:12px}
+.portada .who div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;background:#0f172a}
+#help{position:fixed;right:16px;bottom:16px;z-index:14;font-size:11px;color:#64748b;text-align:right}
+@media (max-width:1100px){#left{width:300px}#right{width:280px}.cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="labels"></div>
+<div id="top">
+  <div class="row">
+    <span class="badge mono" id="badge">⚡ SE 44/13,2 kV · EPM</span>
+    <span id="steptitle"></span>
+    <span id="counter" class="mono"></span>
+    <button class="tbtn" id="bDat" title="Ir al formulario de datos de entrada">Datos</button>
+    <button class="tbtn" id="bLab" title="Mostrar u ocultar etiquetas">Etiquetas</button>
+    <button class="tbtn" id="bPan" title="Mostrar u ocultar paneles">Paneles</button>
+    <button class="tbtn" id="bCam" title="Volver a la cámara del paso">Cámara</button>
+  </div>
+  <div id="prog"></div>
+</div>
+<div id="beats"></div>
+<div id="left" class="panel"></div>
+<div id="right" class="panel"></div>
+<div id="ov"><div class="box" id="ovbox"></div></div>
+<div id="card">
+  <div class="hd"><span class="pill mono" id="cbeat"></span><span id="cpaso" class="mono"></span></div>
+  <h2 id="ctit"></h2>
+  <p id="ctxt"></p>
+  <div class="nav"><button id="bPrev">‹ Anterior</button><button class="p" id="bNext">Siguiente ›</button></div>
+</div>
+<div id="help">Arrastrar: girar · Clic derecho o Shift: desplazar · Rueda: zoom · ← →: navegar</div>
+<script>
+// ====================================================================== DATOS DE ENTRADA Y MOTOR DE CÁLCULO
+const DEF = {
+  S: 4000, Vp: 44, Vs: 13.2, Zm: 6.33, Scc: 262,
+  trafos: [
+    ['T1', 'Trafo 131501', 75, 0.85, 225, 5.75], ['T2', 'Trafo 555727', 75, 0.84, 228, 5.75], ['T3', 'Trafo 131500', 75, 0.85, 254, 5.75],
+    ['T4', 'Trafo 121783', 112.5, 0.81, 226, 5.75], ['T5', 'Trafo 121811', 112.5, 0.82, 214, 5.75], ['T6', 'Trafo 55720', 500, 0.82, 228, 5.75],
+    ['T7', 'Trafo 55722', 500, 0.84, 228, 5.75], ['T8', 'Trafo 55723', 750, 0.86, 228, 5.75], ['T9', 'Trafo 112605', 1000, 0.81, 460, 5.75]],
+  malla: { rho: 150, rhos: 2500, hs: 0.15, lx: 30, ly: 30, d: 3, h: 0.5, nr: 8, lr: 2.4, tf: 0.3, i3i0: 2386.8, xr: 3.85, area: 67.43 }
+};
+const SQ3 = Math.sqrt(3);
+const NEC = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000];
+const ICU = [10, 14, 18, 22, 25, 35, 42, 50, 65, 85, 100, 150, 200];
+const R10 = [6.3, 10, 16, 20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200];
+const G250 = [[15, '14 AWG'], [20, '12 AWG'], [60, '10 AWG'], [100, '8 AWG'], [200, '6 AWG'], [300, '4 AWG'], [400, '3 AWG'], [500, '2 AWG'], [600, '1 AWG'], [800, '1/0 AWG'], [1000, '2/0 AWG'], [1200, '3/0 AWG'], [1600, '4/0 AWG'], [2000, '250 kcmil'], [2500, '350 kcmil'], [3000, '400 kcmil'], [4000, '500 kcmil'], [5000, '700 kcmil'], [6000, '800 kcmil']];
+const RA8006 = { 30: ['2.0 K', '2"'], 45: ['3.0 K', '3"'], 75: ['5.0 K', '3"'], 112.5: ['7.0 K', '4"'], 150: ['10.0 K', 'Dos bajantes 3" y 4"'] };
+const RA8028 = { 30: '1/5 o 1/1', 45: '2.5/5', 75: '3/5', 112.5: '5/5', 150: '6/5' };
+const TCSER = [...new Set([-1, 0, 1, 2, 3].flatMap(e => [10, 12.5, 15, 20, 25, 30, 40, 50, 60, 75].map(b => +(b * 10 ** e).toFixed(3))))].sort((a, b) => a - b);
+const nextStd = (v, s) => s.find(x => x >= v - 1e-9) ?? null;
+const r2 = (x, d = 2) => Math.round(x * 10 ** d) / 10 ** d;
+function icc141(scc, tr, vkv) { let z = 100 / scc; for (const [s, zp] of tr) z += zp / 100 * 100 / (s / 1000); return (100 / (SQ3 * vkv)) / z; }
+function mallaIEEE80(p) {
+  const A = p.lx * p.ly, nx = Math.round(p.ly / p.d) + 1, ny = Math.round(p.lx / p.d) + 1, lc = nx * p.lx + ny * p.ly, lr = p.nr * p.lr, lt = lc + lr, lp = 2 * (p.lx + p.ly);
+  const rg = p.rho * (1 / lt + 1 / Math.sqrt(20 * A) * (1 + 1 / (1 + p.h * Math.sqrt(20 / A))));
+  const ta = p.xr / (2 * Math.PI * 60), df = ta > 0 ? Math.sqrt(1 + ta / p.tf * (1 - Math.exp(-2 * p.tf / ta))) : 1, ig = df * p.i3i0, gpr = ig * rg;
+  const cs = 1 - 0.09 * (1 - p.rho / p.rhos) / (2 * p.hs + 0.09), k = 0.157;
+  const e_touch = (1000 + 1.5 * cs * p.rhos) * k / Math.sqrt(p.tf), e_step = (1000 + 6 * cs * p.rhos) * k / Math.sqrt(p.tf);
+  const e_touch0 = (1000 + 1.5 * p.rho) * k / Math.sqrt(p.tf);
+  const a_min = (p.i3i0 / 1000) / Math.sqrt((3.42e-4 / (p.tf * 0.00393 * 1.72)) * Math.log((234 + 1083) / (234 + 40)));
+  const d = Math.sqrt(4 * p.area / Math.PI) / 1000, na = 2 * lc / lp, nb = Math.sqrt(lp / (4 * Math.sqrt(A))), n = na * nb;
+  const kh = Math.sqrt(1 + p.h), kii = p.nr > 0 ? 1 : 1 / Math.pow(2 * n, 2 / n);
+  const km = (1 / (2 * Math.PI)) * (Math.log(p.d ** 2 / (16 * p.h * d) + (p.d + 2 * p.h) ** 2 / (8 * p.d * d) - p.h / (4 * d)) + kii / kh * Math.log(8 / (Math.PI * (2 * n - 1))));
+  const ki = 0.644 + 0.148 * n, lm = p.nr > 0 ? lc + (1.55 + 1.22 * (p.lr / Math.hypot(p.lx, p.ly))) * lr : lc + lr;
+  const em = p.rho * km * ki * ig / lm, ks = (1 / Math.PI) * (1 / (2 * p.h) + 1 / (p.d + p.h) + (1 / p.d) * (1 - Math.pow(0.5, n - 2))), ls = 0.75 * lc + 0.85 * lr, es = p.rho * ks * ki * ig / ls;
+  return { area: A, lc, lr, lt, lm, ls, n, rg, df, ig, gpr, cs, e_touch, e_step, e_touch0, a_min, area_cond: p.area, em, es, km, ki, ks, ok_touch: em <= e_touch, ok_step: es <= e_step, ok_rg: rg <= 10, ok_cond: p.area >= a_min, p };
+}
+function compute(inp) {
+  const { S: Sk, Vp, Vs, Zm, Scc } = inp, is132 = Math.abs(Vs - 13.2) < 0.05;
+  const t2 = Math.tan(Math.acos(0.95));
+  const icc44 = Scc / (SQ3 * Vp), icc13 = icc141(Scc, [[Sk, Zm]], Vs);
+  let P = 0, Q = 0;
+  const trafos = inp.trafos.map(([id, codigo, kva, fp, vbt, zt]) => {
+    const p = kva * fp, q = kva * Math.sin(Math.acos(fp)); P += p; Q += q;
+    const ipri = kva / (SQ3 * Vs), isec = kva / (SQ3 * vbt / 1000), icc = icc141(Scc, [[Sk, Zm], [kva, zt]], vbt / 1000);
+    const breaker = nextStd(1.25 * isec, NEC) ?? Math.ceil(1.25 * isec / 100) * 100, icu = nextStd(icc, ICU);
+    const montaje = kva <= 150 ? 'poste' : 'interior';
+    let fusible, bajante;
+    if (kva <= 150 && is132) { const row = Object.keys(RA8006).map(Number).sort((a, b) => a - b).find(k => kva <= k); [fusible, bajante] = RA8006[row]; }
+    else { const f = nextStd(1.25 * ipri, R10); fusible = f ? `Limitador ${String(f).replace('.', ',')} A` : 'Limitador (revisar)'; bajante = 'N/A'; }
+    let rt, rtcrit;
+    if (is132 && RA8028[kva]) { rt = RA8028[kva]; rtcrit = 'Tabla 1'; } else { const c = TCSER.reduce((a, b) => Math.abs(b - ipri) < Math.abs(a - ipri) ? b : a); rt = `${c}/5`; rtcrit = 'criterio Ipn≈Ipc'; }
+    const qc = p * (Math.tan(Math.acos(fp)) - t2), q2 = q - qc, s2 = Math.hypot(p, q2);
+    const celda_alt = kva <= 150 ? 2000 : kva <= 630 ? 2200 : kva <= 1250 ? 2400 : 2500;
+    return { id, codigo, kva, fp, vbt, zt, montaje, p, q, ipri, isec, id125: 1.25 * isec, breaker, icc, icu, fusible, bajante, fus_min: 1.25 * ipri, fus_max: 3 * ipri, rt, rtcrit, ipc: ipri, qc, q2, s2, isec2: s2 / (SQ3 * vbt / 1000), celda_alt, vent_m2: 20 * kva / 10000, tierra: (G250.find(g => breaker <= g[0]) || [0, '> 800 kcmil'])[1] };
+  });
+  const Stot = Math.hypot(P, Q), ipn44 = Sk / (SQ3 * Vp), ipn13 = Sk / (SQ3 * Vs), pct13 = Zm <= 6 ? 300 : 250;
+  const qc = P * (Q / P - t2);
+  const sistema = {
+    S: Sk, V44: Vp, V13: Vs, Zm, Scc, icc44, icc13, ipn44, ipn13, id44: 1.25 * ipn44, id13: 1.25 * ipn13, pct13, max13: pct13 / 100 * ipn13,
+    fus44: nextStd(1.25 * ipn44, R10), fus44max: 3 * ipn44, sbc: nextStd(1.25 * ipn44, [100, 200, 400, 600]), ip44: 1.44 * Math.SQRT2 * icc44, i2t: icc44 ** 2,
+    a: Vp / Vs, vfase13: Math.round(Vs * 1000 / SQ3), vfase44: Vp * 1000 / SQ3, ifase44: ipn44 / SQ3, vcc44: Zm / 100 * Vp * 1000,
+    P, Q, Stot, fp: Stot ? P / Stot : 1, carg: Stot / Sk * 100, reserva: Sk - Stot, ireal13: Stot / (SQ3 * Vs), qc, q2: Q - qc, s2: P / 0.95,
+    i13_2: P / 0.95 / (SQ3 * Vs), carg2: P / 0.95 / Sk * 100, qperm: 0.5 * P, qexc: Q - 0.5 * P, phi1: Math.atan(Q / P) * 180 / Math.PI, tan1: Q / P,
+    kvaTot: trafos.reduce((a, t) => a + t.kva, 0), rtp: Vp * 1000 / 115, fm: 100 * Vp * 1000 / 115, is132
+  };
+  return { proyecto: { autores: ['Deisy Ayala', 'Víctor Quintero', 'Roger'], institucion: 'Institución Universitaria Pascual Bravo' }, sistema, malla: mallaIEEE80(inp.malla), trafos };
+}
+let INP = JSON.parse(JSON.stringify(DEF));
+try { const s = localStorage.getItem('se44_inputs'); if (s) { const o = JSON.parse(s); if (o && o.trafos && o.malla) INP = o; } } catch (e) { }
+let D = compute(INP), S = D.sistema, M = D.malla, TR = D.trafos;
+const f1 = (x, d = 2) => Number(x).toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// ====================================================================== MOTOR 3D (canvas 2D)
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, dirty = true;
+const items = [];
+const hexc = h => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const nrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+let G = '', ONLY = '';               // grupo y visibilidad condicional en construcción
+function face(pts, col, o = {}) {
+  const n = nrm(crs(sub(pts[1], pts[0]), sub(pts[2], pts[0])));
+  items.push({ t: 0, p: pts, c: hexc(col), a: o.a ?? 1, g: o.g ?? G, L: o.L ?? 2, n, e: o.e ?? null, only: o.only ?? ONLY });
+}
+function seg(a, b, col, o = {}) { items.push({ t: 1, p: [a, b], c: hexc(col), a: o.a ?? 1, g: o.g ?? G, L: o.L ?? 2, w: o.w ?? 1.2, dash: o.dash ?? null, only: o.only ?? ONLY, mal: o.mal }); }
+function poly(pts, col, o = {}) { for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1], col, o); }
+function dotp(p, col, o = {}) { items.push({ t: 2, p: [p], c: hexc(col), a: o.a ?? 1, g: o.g ?? G, L: o.L ?? 2, r: o.r ?? 0.06, only: o.only ?? ONLY }); }
+const shade = (c, k) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')).join('');
+// caja: centro x,z ; base y0
+function box(cx, y0, cz, sx, sy, sz, col, o = {}) {
+  const x0 = cx - sx / 2, x1 = cx + sx / 2, z0 = cz - sz / 2, z1 = cz + sz / 2, y1 = y0 + sy;
+  const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  const F = [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]];
+  const e = o.edge === false ? null : (o.edge || shade(hexc(col), 0.55));
+  F.forEach(f => face(f.map(i => v[i]), col, Object.assign({}, o, { e })));
+}
+// cilindro vertical (eje y) o en eje x / z
+function cyl(cx, y0, cz, r, h, col, o = {}) {
+  const n = o.n || 10, ax = o.ax || 'y', r2 = o.r2 ?? r, e = o.edge === false ? null : (o.edge || shade(hexc(col), 0.6));
+  const P = (ang, t, rr) => {
+    const a = Math.cos(ang) * rr, b = Math.sin(ang) * rr;
+    if (ax === 'y') return [cx + a, y0 + t, cz + b];
+    if (ax === 'x') return [cx + t, y0 + a, cz + b];
+    return [cx + a, y0 + b, cz + t];
+  };
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI;
+    face([P(a0, 0, r), P(a1, 0, r), P(a1, h, r2), P(a0, h, r2)], col, Object.assign({}, o, { e: o.sideEdge ? e : null }));
+  }
+  if (o.caps !== false) {
+    face(Array.from({ length: n }, (_, i) => P(i / n * 2 * Math.PI, h, r2)), col, Object.assign({}, o, { e }));
+    face(Array.from({ length: n }, (_, i) => P(-i / n * 2 * Math.PI, 0, r)), col, Object.assign({}, o, { e }));
+  }
+}
+// aislador de porcelana con campanas
+function insul(x, y0, z, h, col = '#b9b2a6', o = {}) {
+  cyl(x, y0, z, 0.06, h, col, Object.assign({ n: 8, caps: false }, o));
+  const k = Math.max(3, Math.round(h / 0.16));
+  for (let i = 0; i < k; i++) cyl(x, y0 + 0.08 + i * (h - 0.12) / k, z, 0.15, 0.035, col, Object.assign({ n: 8 }, o));
+}
+// torre en celosía (líneas)
+function lattice(x, z, w, h, col = '#9aa4ae', o = {}) {
+  const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const lev = Math.ceil(h / 1.0);
+  const at = (i, k) => { const ww = w / 2 * (1 - 0.25 * k / lev); return [x + c[i][0] * ww, k * h / lev, z + c[i][1] * ww]; };
+  for (let i = 0; i < 4; i++) seg(at(i, 0), at(i, lev), col, Object.assign({ w: 2 }, o));
+  for (let k = 0; k <= lev; k++) for (let i = 0; i < 4; i++) {
+    seg(at(i, k), at((i + 1) % 4, k), col, o);
+    if (k < lev) seg(at(i, k), at((i + 1) % 4, k + 1), col, Object.assign({ w: 0.8 }, o));
+  }
+}
+function catenary(a, b, sag, col, o = {}) {
+  const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]); }
+  poly(pts, col, o);
+}
+function rect(x0, z0, x1, z1, y, col, o = {}) { face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], col, Object.assign({ L: 1, e: null }, o)); }
+
+// ---------------------------------------------------------------- cámara
+const cam = { tx: 0, ty: 3, tz: 10, yaw: 0.6, pitch: 0.45, dist: 85 };
+let tween = null, groundA = 1, focus = new Set(), only = new Set(), anim = null, t0 = performance.now();
+function camBasis() {
+  const cp = Math.cos(cam.pitch);
+  const eye = [cam.tx + cam.dist * cp * Math.sin(cam.yaw), cam.ty + cam.dist * Math.sin(cam.pitch), cam.tz + cam.dist * cp * Math.cos(cam.yaw)];
+  const f = nrm(sub([cam.tx, cam.ty, cam.tz], eye)), r = nrm(crs(f, [0, 1, 0])), u = crs(r, f);
+  return { eye, f, r, u };
+}
+function clipPoly(P, near) {
+  const out = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ia = a[2] >= near, ib = b[2] >= near;
+    if (ia) out.push(a);
+    if (ia !== ib) { const t = (near - a[2]) / (b[2] - a[2]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, near]); }
+  }
+  return out;
+}
+const LIGHT = nrm([0.45, 0.85, 0.3]);
+function render(now) {
+  const B = camBasis(), F = (H / 2) / Math.tan(50 * Math.PI / 360), cx = W / 2, cy = H / 2, near = 0.25;
+  const toC = p => { const d = sub(p, B.eye); return [dot(d, B.r), dot(d, B.u), dot(d, B.f)]; };
+  const pr = c => [cx + c[0] * F / c[2], cy - c[1] * F / c[2]];
+  // cielo y fondo
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1426'); g.addColorStop(0.55, '#1b2b45'); g.addColorStop(1, '#2a3b52');
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const list = [];
+  const tA = (now - t0) / 1000;
+  for (const it of items) {
+    if (it.only && !only.has(it.only)) continue;
+    if (it.L === 0 && groundA > 0.95) continue;
+    const C = it.p.map(toC);
+    let P;
+    if (it.t === 0) { P = clipPoly(C, near); if (P.length < 3) continue; }
+    else if (it.t === 1) {
+      let [a, b] = C; if (a[2] < near && b[2] < near) continue;
+      if (a[2] < near) { const t = (near - a[2]) / (b[2] - a[2]); a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, near]; }
+      if (b[2] < near) { const t = (near - b[2]) / (a[2] - b[2]); b = [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t, near]; }
+      P = [a, b];
+    } else { if (C[0][2] < near) continue; P = C; }
+    let z = 0; for (const q of P) z += q[2]; z /= P.length;
+    list.push({ it, s: P.map(pr), z, zc: P });
+  }
+  list.sort((a, b) => (a.it.L - b.it.L) || (b.z - a.z));
+  const hasF = focus.size > 0;
+  for (const o of list) {
+    const it = o.it, s = o.s, foc = hasF && focus.has(it.g);
+    let a = it.a; if (it.L === 1) a *= groundA;
+    if (hasF && !foc && it.g && it.g !== 'amb' && it.L === 2) a *= 0.55;
+    ctx.globalAlpha = a;
+    if (it.t === 0) {
+      let n = it.n; const pc = it.p[0]; if (dot(n, sub(B.eye, pc)) < 0) n = [-n[0], -n[1], -n[2]];
+      const k = 0.55 + 0.5 * Math.max(0, dot(n, LIGHT));
+      ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]); ctx.closePath();
+      ctx.fillStyle = shade(it.c, k); ctx.fill();
+      if (foc) { ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 1.3; ctx.stroke(); }
+      else if (it.e) { ctx.strokeStyle = it.e; ctx.lineWidth = 0.7; ctx.stroke(); }
+    } else if (it.t === 1) {
+      let col = shade(it.c, 1), w = it.w;
+      if (foc) { col = '#e879f9'; w = w + 1.6; ctx.globalAlpha = 1; }
+      if (it.mal && anim === 'falla') {
+        const d = Math.hypot((it.p[0][0] + it.p[1][0]) / 2 - 7.7, (it.p[0][2] + it.p[1][2]) / 2), r = (tA * 9) % (Math.hypot(M.p.lx, M.p.ly) / 2 + 12);
+        if (Math.abs(d - r) < 2.2) { col = '#fde047'; w = 3.6; ctx.globalAlpha = 1; }
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(it.dash || []);
+      ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      const rr = Math.max(1, it.r * F / o.zc[0][2]);
+      ctx.fillStyle = shade(it.c, 1); ctx.beginPath(); ctx.arc(s[0][0], s[0][1], rr, 0, 7); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  placeLabels(toC, pr, near);
+}
+// ---------------------------------------------------------------- etiquetas
+const labDiv = document.getElementById('labels'); let labs = [], showLab = true;
+function setLabels(arr) {
+  labDiv.innerHTML = ''; labs = (arr || []).map(l => { const d = document.createElement('div'); d.className = 'lb ' + (l.k || ''); d.textContent = l.t; labDiv.appendChild(d); return { el: d, p: l.p }; });
+}
+function placeLabels(toC, pr, near) {
+  for (const l of labs) { const c = toC(l.p); if (c[2] < near || !showLab) { l.el.style.display = 'none'; continue; } const s = pr(c); l.el.style.display = 'block'; l.el.style.left = s[0] + 'px'; l.el.style.top = s[1] + 'px'; }
+}
+// ---------------------------------------------------------------- bucle
+function resize() { DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; dirty = true; }
+addEventListener('resize', resize);
+const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function loop(now) {
+  if (tween) {
+    const k = Math.min(1, (now - tween.s) / tween.d), e = ease(k);
+    for (const key of ['tx', 'ty', 'tz', 'pitch', 'dist']) cam[key] = tween.a[key] + (tween.b[key] - tween.a[key]) * e;
+    cam.yaw = tween.a.yaw + tween.dy * e;
+    if (k >= 1) tween = null; dirty = true;
+  }
+  if (anim) dirty = true;
+  if (dirty) { render(now); dirty = false; }
+  requestAnimationFrame(loop);
+}
+function goCam(c, ms = 1100) {
+  const b = { tx: c[0], ty: c[1], tz: c[2], yaw: c[3] * Math.PI / 180, pitch: c[4] * Math.PI / 180, dist: c[5] };
+  let dy = b.yaw - cam.yaw; dy = ((dy + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  tween = { a: Object.assign({}, cam), b, dy, s: performance.now(), d: ms };
+}
+// controles
+let drag = null;
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; cv.setPointerCapture(e.pointerId); tween = null; });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.pan) { const B = camBasis(), k = cam.dist * 0.0016; const fw = nrm([B.f[0], 0, B.f[2]]); cam.tx -= B.r[0] * dx * k - fw[0] * dy * k; cam.tz -= B.r[2] * dx * k - fw[2] * dy * k; }
+  else { cam.yaw -= dx * 0.006; cam.pitch = Math.max(0.06, Math.min(1.45, cam.pitch + dy * 0.005)); }
+  dirty = true;
+});
+cv.addEventListener('pointerup', () => drag = null);
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(3, Math.min(260, cam.dist * Math.pow(1.0015, e.deltaY))); tween = null; dirty = true; }, { passive: false });
+
+// ====================================================================== ESCENA
+const PH = [-1.3, 0, 1.3];             // separación entre fases 1,3 m (NC-RA8-060 Fig. 10)
+const AL = '#c8ccd2', ST = '#9aa4ae', CU = '#d08a4a', POR = '#b9b2a6', DPS = '#8a3b2e', TK = '#6f8091';
+let LAY = { poles: {}, inner: {}, b: { x0: 29, x1: 40, z0: 17, z1: 28 } };
+function build() {
+  items.length = 0;
+  // ---------- terreno
+  G = 'amb';
+  for (let i = -6; i < 6; i++) for (let j = -4; j < 6; j++) rect(i * 20, j * 20, i * 20 + 20, j * 20 + 20, 0, ((i + j) & 1) ? '#3d6a36' : '#41703a');
+  rect(-13, -9, 14, 9, 0.01, '#8a867c');                       // patio en grava
+  rect(-60, 35, 60, 41, 0.01, '#4b5563');                      // vía
+  rect(10, 9, 13, 35, 0.01, '#6b7280');                        // acceso
+  // muro perimetral
+  G = 'muro';
+  const wallC = '#b98a64';
+  [[-13, -9, 14, -9], [14, -9, 14, 9], [14, 9, 13, 9], [10, 9, -13, 9], [-13, 9, -13, -9]].forEach(([x0, z0, x1, z1]) => {
+    const L = Math.hypot(x1 - x0, z1 - z0), cxm = (x0 + x1) / 2, czm = (z0 + z1) / 2;
+    if (Math.abs(z1 - z0) < 0.01) box(cxm, 0, czm, L, 2.2, 0.25, wallC); else box(cxm, 0, czm, 0.25, 2.2, L, wallC);
+  });
+  // ---------- línea de 44 kV
+  G = 'linea44';
+  const poles44 = [-62, -46, -30];
+  poles44.forEach(x => {
+    cyl(x, 0, 0, 0.2, 14, '#a8a29e', { r2: 0.13, n: 8 });
+    box(x, 12.3, 0, 0.18, 0.18, 3.2, '#57534e');
+    PH.forEach(z => insul(x, 12.4, z, 0.5, POR));
+  });
+  for (let i = 0; i < poles44.length - 1; i++) PH.forEach(z => catenary([poles44[i], 12.9, z], [poles44[i + 1], 12.9, z], 0.6, AL, { w: 1.4 }));
+  PH.forEach(z => catenary([-30, 12.9, z], [-10, 8.6, z], 0.5, AL, { w: 1.4 }));
+  G = 'guarda';
+  poles44.forEach(x => box(x, 14, 0, 0.12, 0.6, 0.12, '#57534e'));
+  for (let i = 0; i < poles44.length - 1; i++) catenary([poles44[i], 14.6, 0], [poles44[i + 1], 14.6, 0], 0.5, '#94a3b8', { w: 1 });
+  catenary([-30, 14.6, 0], [-10, 12.2, 0], 0.4, '#94a3b8', { w: 1 });
+  // ---------- pórtico de entrada
+  G = 'portico';
+  lattice(-10, -3.2, 1.0, 11);
+  lattice(-10, 3.2, 1.0, 11);
+  for (const y of [9.4, 10.2]) { seg([-10.35, y, -3.2], [-10.35, y, 3.2], ST, { w: 2 }); seg([-9.65, y, -3.2], [-9.65, y, 3.2], ST, { w: 2 }); }
+  for (let z = -3.2; z < 3.2; z += 0.8) { seg([-10.35, 9.4, z], [-10.35, 10.2, z + 0.8], ST, { w: 0.8 }); seg([-9.65, 9.4, z], [-9.65, 10.2, z + 0.8], ST, { w: 0.8 }); }
+  seg([-10, 10.2, 0], [-10, 12.2, 0], ST, { w: 2 });
+  PH.forEach(z => { for (let k = 0; k < 4; k++) cyl(-10, 9.35 - k * 0.18, z, 0.13, 0.05, POR, { n: 8 }); });
+  // ---------- bahía 44 kV (orden RA8-060 num. 3)
+  const X = { sec: -7.5, dps: -5, tc: -3, tp: -1, fus: 1, sbc: 3, tr: 7.7 };
+  // soporte genérico de pórtico bajo para seccionadores
+  const frame = (x, yb) => { box(x, 0, -2.4, 0.22, yb, 0.22, '#7c8a96'); box(x, 0, 2.4, 0.22, yb, 0.22, '#7c8a96'); box(x, yb, 0, 0.3, 0.25, 5.1, '#7c8a96'); box(x, 0, -2.4, 0.6, 0.15, 0.6, '#a3a3a3'); box(x, 0, 2.4, 0.6, 0.15, 0.6, '#a3a3a3'); };
+  G = 'secc_pat';
+  frame(X.sec, 3.6);
+  PH.forEach(z => { insul(X.sec - 0.5, 3.85, z, 1.4); insul(X.sec + 0.5, 3.85, z, 1.4); insul(X.sec, 3.85, z, 1.4); seg([X.sec - 0.5, 5.32, z], [X.sec + 0.5, 5.32, z], '#e5e7eb', { w: 3 }); });
+  PH.forEach(z => poly([[X.sec + 0.5, 5.25, z], [X.sec + 0.75, 4.6, z], [X.sec + 0.75, 3.85, z]], '#9ca3af', { w: 1.5 }));   // cuchilla de puesta a tierra
+  box(X.sec, 0.9, -2.75, 0.35, 0.5, 0.25, '#4b5563');
+  seg([X.sec, 1.4, -2.75], [X.sec, 3.6, -2.75], '#6b7280', { w: 2 });
+  G = 'dps44';
+  PH.forEach(z => { box(X.dps, 0, z, 0.22, 3.2, 0.22, '#7c8a96'); box(X.dps, 3.2, z, 0.5, 0.08, 0.5, '#94a3b8'); insul(X.dps, 3.28, z, 1.6, DPS); cyl(X.dps, 4.9, z, 0.1, 0.12, '#cbd5e1', { n: 8 }); poly([[X.dps, 3.3, z], [X.dps + 0.35, 3.0, z], [X.dps + 0.35, 0.02, z]], CU, { w: 2 }); });
+  G = 'tc44';
+  PH.forEach(z => { box(X.tc, 0, z, 0.24, 2.6, 0.24, '#7c8a96'); box(X.tc, 2.6, z, 0.45, 0.25, 0.45, '#64748b'); insul(X.tc, 2.85, z, 1.1, '#8a5a3c'); box(X.tc, 3.95, z, 0.55, 0.62, 0.45, '#cbd5e1'); box(X.tc, 4.2, z + 0.32, 0.12, 0.25, 0.1, '#64748b'); });
+  G = 'tp44';
+  PH.forEach(z => { box(X.tp, 0, z, 0.24, 2.6, 0.24, '#7c8a96'); box(X.tp, 2.6, z, 0.55, 0.62, 0.45, '#cbd5e1'); insul(X.tp, 3.22, z, 1.05, '#8a5a3c'); cyl(X.tp, 4.27, z, 0.1, 0.12, '#e5e7eb', { n: 8 }); });
+  // gabinete de medida y bornera (cables piloto)
+  box(X.tp - 1, 0, -3.6, 0.8, 1.9, 0.5, '#d1d5db');
+  poly([[X.tc, 2.7, -1.3], [X.tc, 0.4, -1.3], [X.tp - 1, 0.4, -3.4]], '#22c55e', { w: 1.2, dash: [4, 3] });
+  poly([[X.tp, 2.7, -1.3], [X.tp, 0.4, -1.3], [X.tp - 1, 0.4, -3.4]], '#22c55e', { w: 1.2, dash: [4, 3] });
+  G = 'fus44';
+  frame(X.fus, 3.4);
+  PH.forEach(z => { insul(X.fus - 0.45, 3.65, z, 1.1); insul(X.fus + 0.45, 3.65, z, 1.1); cyl(X.fus - 0.45, 4.85, z, 0.075, 0.9, '#7c2d12', { ax: 'x', n: 8 }); });
+  G = 'sbc44';
+  frame(X.sbc, 3.6);
+  PH.forEach(z => { insul(X.sbc - 0.5, 3.85, z, 1.4); insul(X.sbc + 0.5, 3.85, z, 1.4); box(X.sbc - 0.15, 5.15, z, 0.35, 0.28, 0.22, '#475569'); seg([X.sbc - 0.5, 5.32, z], [X.sbc + 0.5, 5.32, z], '#e5e7eb', { w: 3 }); });
+  seg([X.sbc, 3.75, -1.6], [X.sbc, 3.75, 1.6], '#94a3b8', { w: 2.5 });
+  box(X.sbc, 0.9, -2.75, 0.35, 0.5, 0.25, '#4b5563'); seg([X.sbc, 1.4, -2.75], [X.sbc, 3.6, -2.75], '#6b7280', { w: 2 });
+  // conductores de la bahía (Hawk 477 ACSR)
+  G = 'cond44';
+  PH.forEach(z => {
+    poly([[-10, 8.6, z], [X.sec - 0.5, 5.35, z]], AL, { w: 1.6 });
+    poly([[X.sec + 0.5, 5.35, z], [X.tc, 4.6, z], [X.fus - 0.45, 4.95, z]], AL, { w: 1.6 });
+    poly([[X.fus + 0.45, 4.95, z], [X.sbc - 0.5, 5.35, z]], AL, { w: 1.6 });
+    poly([[X.sbc + 0.5, 5.35, z], [6.5, 4.75, z * 0.62]], AL, { w: 1.6 });
+    poly([[X.dps, 5.3, z], [X.dps, 5.02, z]], AL, { w: 1.4 }); seg([X.dps, 5.3, z], [X.dps - 1.2, 5.2, z], AL, { w: 1.2 });
+    poly([[X.tp, 4.85, z], [X.tp, 4.4, z]], AL, { w: 1.4 });
+  });
+  // ---------- transformador de potencia 4000 kVA
+  G = 'trafo';
+  box(X.tr, 0, 0, 3.6, 0.25, 2.8, '#374151');
+  box(X.tr, 0.25, 0, 3.0, 2.75, 2.2, TK);
+  box(X.tr, 3.0, 0, 3.15, 0.12, 2.35, '#5b6b7c');
+  for (let i = 0; i < 6; i++) { const x = X.tr - 1.25 + i * 0.5; box(x, 0.6, -1.55, 0.07, 2.0, 0.7, '#7d8da0'); box(x, 0.6, 1.55, 0.07, 2.0, 0.7, '#7d8da0'); }
+  cyl(X.tr - 1.0, 3.9, -0.6, 0.35, 2.0, '#6b7c8f', { ax: 'x', n: 12 });
+  seg([X.tr - 0.7, 3.12, -0.6], [X.tr - 0.7, 3.55, -0.6], '#475569', { w: 2 }); seg([X.tr + 0.7, 3.12, -0.6], [X.tr + 0.7, 3.55, -0.6], '#475569', { w: 2 });
+  PH.forEach(z => insul(6.5, 3.12, z * 0.62, 1.55, '#8a5a3c'));
+  [-0.9, -0.3, 0.3, 0.9].forEach(z => insul(8.9, 3.12, z, 0.55, POR));
+  box(X.tr + 0.4, 0.9, 1.25, 0.6, 0.8, 0.12, '#d1d5db');
+  // celda de 13,2 kV y cables de salida
+  G = 'celda13';
+  box(11.6, 0, 2.6, 1.2, 2.3, 1.4, '#9ca3af');
+  box(11.6, 1.3, 1.88, 0.5, 0.6, 0.04, '#facc15', { edge: '#111827' });
+  [-0.9, -0.3, 0.3].forEach(z => poly([[8.9, 3.67, z], [10.2, 3.4, z], [10.2, 2.3, 2.3 + z * 0.3], [11.1, 2.3, 2.3 + z * 0.3]], '#111827', { w: 2 }));
+  // foso y trampa de aceite (RA8-060 num. 5)
+  G = 'foso';
+  const fx0 = 5.7, fx1 = 9.7, fz0 = -2.3, fz1 = 2.3, fd = -1.3;
+  [[fx0, fz0, fx1, fz0], [fx1, fz0, fx1, fz1], [fx1, fz1, fx0, fz1], [fx0, fz1, fx0, fz0]].forEach(([a, b, c, d]) => face([[a, 0, b], [c, 0, d], [c, fd, d], [a, fd, b]], '#6b7280', { L: 0, a: 0.85, e: '#111827' }));
+  face([[fx0, fd, fz0], [fx1, fd, fz0], [fx1, fd, fz1], [fx0, fd, fz1]], '#4b5563', { L: 0 });
+  let sd = 7; const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+  for (let i = 0; i < 260; i++) dotp([fx0 + 0.15 + rnd() * (fx1 - fx0 - 0.3), -0.25 - rnd() * 0.9, fz0 + 0.15 + rnd() * (fz1 - fz0 - 0.3)], rnd() > 0.5 ? '#e7dcc7' : '#cfc3ad', { L: 0, r: 0.09 });
+  box(12.0, -1.8, -4.5, 1.4, 1.5, 1.4, '#1d4ed8', { L: 0, a: 0.75, edge: '#0f172a' });
+  box(12.0, -0.6, -4.5, 1.38, 0.3, 1.38, '#f59e0b', { L: 0, a: 0.9 });
+  seg([fx1, -1.0, -1.5], [11.3, -1.0, -4.0], '#94a3b8', { L: 0, w: 3 });
+  seg([12.7, -1.4, -4.5], [16, -1.4, -4.5], '#94a3b8', { L: 0, w: 3 });
+  // ---------- distribución dinámica según los datos ingresados
+  const postes = TR.filter(t => t.montaje === 'poste'), inter = TR.filter(t => t.montaje === 'interior');
+  LAY.poles = {}; LAY.inner = {};
+  postes.forEach((t, i) => LAY.poles[t.id] = 2 - 10 * i);
+  const dims = k => k <= 300 ? [1.4, 1.5, 0.9] : k <= 630 ? [1.6, 1.7, 1.0] : k <= 800 ? [1.8, 1.9, 1.1] : [2.0, 2.0, 1.2];
+  let cx = 31.2;
+  inter.forEach(t => { const [tw, th, td] = dims(t.kva); cx += (tw + 0.8) / 2; LAY.inner[t.id] = { x: cx, tw, th, td }; cx += (tw + 0.8) / 2 + 2.6; });
+  LAY.b = { x0: 29, x1: Math.max(cx - 0.6, 40), z0: 17, z1: 28 };
+  // canalización subterránea (RS1-019)
+  G = 'ductos';
+  [-0.3, -0.1, 0.1, 0.3].forEach((d, i) => {
+    const col = i < 2 ? '#16a34a' : '#22c55e';
+    poly([[11.6 + d, -0.8, 3.3], [11.6 + d, -0.8, 31.7]], col, { L: 0, w: 2.2 });
+    if (inter.length) poly([[11.6, -0.8, 22 + d], [30.5, -0.8, 22 + d]], col, { L: 0, w: 2.2 });
+  });
+  seg([11.6, -0.8, 31.7], [11.6, 0, 31.8], '#16a34a', { L: 0, w: 3 });
+  // ---------- red aérea y nodos en poste
+  const RZ = 32;
+  const pole = (x, gname) => {
+    G = gname;
+    cyl(x, 0, RZ, 0.19, 14, '#a8a29e', { r2: 0.13, n: 8 });
+    box(x, 12.8, RZ, 0.16, 0.16, 2.4, '#57534e');
+    PH.forEach(z => insul(x, 12.96, RZ + z * 0.62, 0.4, POR));
+  };
+  pole(11.6, 'red13'); poly([[11.6, 0.1, 31.8], [11.6, 12.6, 31.8]], '#111827', { w: 2.2 });
+  G = 'red13';
+  const xs = [11.6, ...postes.map(t => LAY.poles[t.id])];
+  for (let i = 0; i < xs.length - 1; i++) PH.forEach(z => catenary([xs[i], 13.36, RZ + z * 0.62], [xs[i + 1], 13.36, RZ + z * 0.62], 0.35, AL, { w: 1.3 }));
+  const node = (id, x) => {
+    pole(x, id);
+    G = id;
+    box(x, 11.8, RZ, 0.14, 0.14, 2.0, '#57534e');
+    PH.forEach(z => { box(x + 0.15, 11.55, RZ + z * 0.62, 0.1, 0.4, 0.1, '#e5e7eb'); seg([x + 0.15, 11.95, RZ + z * 0.62], [x + 0.25, 11.5, RZ + z * 0.62], '#ea580c', { w: 2.5 }); seg([x, 13.36, RZ + z * 0.62], [x + 0.15, 11.95, RZ + z * 0.62], AL, { w: 1 }); });
+    PH.forEach(z => insul(x + 0.35, 10.6, RZ + z * 0.62, 0.45, DPS));
+    box(x, 10.2, RZ, 0.12, 0.12, 2.0, '#57534e');
+    PH.forEach(z => box(x + 0.35, 9.75, RZ + z * 0.62, 0.32, 0.42, 0.3, '#cbd5e1'));
+    box(x + 0.62, 7.2, RZ, 1.0, 1.35, 0.95, '#7b8a9a');
+    for (let i = 0; i < 3; i++) box(x + 0.62, 7.4 + i * 0.4, RZ - 0.55, 0.9, 0.05, 0.12, '#94a3b8');
+    PH.forEach(z => insul(x + 0.62, 8.55, RZ + z * 0.35, 0.35, POR));
+    PH.forEach(z => poly([[x + 0.35, 9.75, RZ + z * 0.62], [x + 0.62, 8.95, RZ + z * 0.35]], AL, { w: 1 }));
+    box(x + 0.35, 1.5, RZ, 0.35, 0.65, 0.5, '#d1d5db');
+    seg([x + 0.3, 2.15, RZ + 0.1], [x + 0.3, 9.7, RZ + 0.1], '#111827', { w: 2 });
+    seg([x + 0.25, 7.2, RZ - 0.1], [x + 0.25, 0.05, RZ - 0.1], '#334155', { w: 3 });
+    seg([x - 0.2, 14, RZ], [x - 0.2, 0.05, RZ], CU, { w: 1.2 });
+    G = 'banco_' + id; box(x + 0.4, 4.0, RZ + 0.55, 0.45, 0.7, 0.35, '#e5e7eb');
+  };
+  postes.forEach(t => node(t.id, LAY.poles[t.id]));
+  // ---------- subestación interior (RA8-013)
+  if (inter.length) {
+    G = 'edif';
+    const { x0: bx0, x1: bx1, z0: bz0, z1: bz1 } = LAY.b, bh = 4.6;
+    rect(bx0, bz0, bx1, bz1, 0.02, '#9ca3af', { L: 1 });
+    [[bx0, bz0, bx1, bz0], [bx1, bz0, bx1, bz1], [bx1, bz1, bx0, bz1], [bx0, bz1, bx0, bz0]].forEach(([a, b, c, d]) => face([[a, 0, b], [c, 0, d], [c, bh, d], [a, bh, b]], '#cbd5e1', { a: 0.16, e: '#e2e8f0' }));
+    face([[bx0, bh, bz0], [bx1, bh, bz0], [bx1, bh, bz1], [bx0, bh, bz1]], '#cbd5e1', { a: 0.08, e: '#e2e8f0' });
+    inter.forEach(t => {
+      const { x, tw, th, td } = LAY.inner[t.id], ch = t.celda_alt / 1000, cw = tw + 0.8, cd = td + 0.8, z = 22.5;
+      G = t.id;
+      box(x, 0.1, z, tw, 0.15, td, '#374151');
+      box(x, 0.25, z, tw, 0.18, 0.35, '#4b5563'); box(x, 0.25 + th - 0.36, z, tw, 0.18, 0.35, '#4b5563');
+      [-1, 0, 1].forEach(k => cyl(x + k * tw / 3, 0.43, z, td * 0.36, th - 0.8, '#b45309', { n: 12 }));
+      const x0 = x - cw / 2, x1 = x + cw / 2, z0 = z - cd / 2, z1 = z + cd / 2;
+      [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]].forEach(([a, b, c, d]) => face([[a, 0, b], [c, 0, d], [c, ch, d], [a, ch, b]], '#94a3b8', { a: 0.22, e: '#cbd5e1' }));
+      face([[x0, ch, z0], [x1, ch, z0], [x1, ch, z1], [x0, ch, z1]], '#94a3b8', { a: 0.3, e: '#cbd5e1' });
+      box(x, 0.15, z1 + 0.01, cw * 0.6, 0.35, 0.02, '#111827', { edge: '#475569' });
+      box(x, ch - 0.55, z0 - 0.01, cw * 0.6, 0.4, 0.02, '#111827', { edge: '#475569' });
+      box(x - cw * 0.25, 1.3, z1 + 0.02, 0.35, 0.25, 0.01, '#facc15', { edge: '#111827' });
+      ONLY = 'dist';
+      seg([x - tw / 2, 1.0, z1 + 0.05], [x0, 1.0, z1 + 0.05], '#e879f9', { w: 2.5 });
+      seg([x + tw / 2, 1.0, z1 + 0.05], [x1, 1.0, z1 + 0.05], '#e879f9', { w: 2.5 });
+      seg([x1 + 0.12, 0, z1], [x1 + 0.12, ch, z1], '#22d3ee', { w: 2.5 });
+      ONLY = '';
+      G = 'banco_' + t.id; box(x0 - 0.45, 0, z1 - 0.3, 0.55, 1.6, 0.45, '#e5e7eb');
+    });
+    G = 'ductos'; poly([[30.5, -0.8, 22], [30.5, 0, 22]], '#16a34a', { L: 0, w: 3 });
+  }
+  // ---------- malla de puesta a tierra (IEEE 80) con la geometría ingresada
+  G = 'malla';
+  const mp = M.p, mx0 = -mp.lx / 2, mz0 = -mp.ly / 2, my = -mp.h;
+  const nxl = Math.round(mp.lx / mp.d), nzl = Math.round(mp.ly / mp.d), dx = mp.lx / nxl, dz = mp.ly / nzl;
+  for (let i = 0; i <= nxl; i++) for (let j = 0; j < nzl; j++) seg([mx0 + i * dx, my, mz0 + j * dz], [mx0 + i * dx, my, mz0 + (j + 1) * dz], '#f97316', { L: 0, w: 2, mal: 1 });
+  for (let j = 0; j <= nzl; j++) for (let i = 0; i < nxl; i++) seg([mx0 + i * dx, my, mz0 + j * dz], [mx0 + (i + 1) * dx, my, mz0 + j * dz], '#f97316', { L: 0, w: 2, mal: 1 });
+  G = 'varillas';
+  const per = 2 * (mp.lx + mp.ly);
+  for (let k = 0; k < mp.nr; k++) {
+    const s = k * per / mp.nr; let x, z;
+    if (s <= mp.lx) { x = mx0 + s; z = mz0; } else if (s <= mp.lx + mp.ly) { x = mx0 + mp.lx; z = mz0 + s - mp.lx; }
+    else if (s <= 2 * mp.lx + mp.ly) { x = mx0 + mp.lx - (s - mp.lx - mp.ly); z = mz0 + mp.ly; } else { x = mx0; z = mz0 + mp.ly - (s - 2 * mp.lx - mp.ly); }
+    seg([x, my, z], [x, my - mp.lr, z], '#facc15', { L: 0, w: 3.5 }); dotp([x, my, z], '#fde047', { L: 0, r: 0.18 });
+  }
+  // ---------- pozos capacitivos en el poste de 44 kV (cable de guarda)
+  G = 'pozos';
+  [[-48.5, 2.5], [-43.5, 2.5]].forEach(([x, z]) => { cyl(x, -2.0, z, 0.45, 1.4, '#78716c', { L: 0, a: 0.9, n: 12 }); cyl(x, -1.95, z, 0.3, 1.3, '#a16207', { L: 0, a: 0.9, n: 12 }); });
+  seg([-48.5, -0.6, 2.5], [-43.5, -0.6, 2.5], CU, { L: 0, w: 3 });
+  seg([-46, -0.6, 2.5], [-46, -0.05, 0.2], CU, { L: 0, w: 2.5 });
+  seg([-46.2, 14.6, 0], [-46.2, 0.05, 0.2], CU, { w: 1.4 });
+  // ---------- método de Wenner y método del 62 %
+  ONLY = 'wenner'; G = 'wenner';
+  const wx = [-58, -48, -38, -28], wz = -22;
+  wx.forEach(x => { seg([x, 0.6, wz], [x, -0.15, wz], '#e5e7eb', { w: 4, L: 2 }); });
+  box(-43, 0, wz - 1.6, 0.6, 0.35, 0.4, '#f59e0b');
+  wx.forEach(x => poly([[x, 0.6, wz], [x, 0.3, wz - 0.8], [-43, 0.35, wz - 1.4]], '#38bdf8', { w: 1.2 }));
+  ONLY = 'p62'; G = 'p62';
+  const ex = -46, ez = 2.5;
+  [[ex, ez], [ex, ez - 31], [ex, ez - 50]].forEach(([x, z], i) => { seg([x, 0.7, z], [x, -0.1, z], i ? '#e5e7eb' : '#facc15', { w: 4 }); });
+  box(ex + 1.2, 0, ez - 2, 0.6, 0.35, 0.4, '#f59e0b');
+  poly([[ex, 0.7, ez - 31], [ex + 0.6, 0.3, ez - 31], [ex + 1.2, 0.35, ez - 2]], '#38bdf8', { w: 1.2 });
+  poly([[ex, 0.7, ez - 50], [ex + 0.9, 0.3, ez - 50], [ex + 1.3, 0.35, ez - 2]], '#f43f5e', { w: 1.2 });
+  ONLY = ''; G = '';
+}
+
+// ====================================================================== GUION (se reconstruye con cada cálculo)
+const R = (k, v, tag = 'CALC', hl) => ({ k, v, tag, hl });
+const kv = v => f1(v, v % 1 ? 1 : 0);
+let STEPS = [];
+function poleBeat(t) {
+  const x = LAY.poles[t.id], id = t.id;
+  return {
+    n: id, t: `${id} · ${kv(t.kva)} kVA · ${t.vbt} V en poste`, cam: [x + 0.5, 8.5, 32, 60, 14, 15], f: [id],
+    txt: `${t.codigo}: ${kv(t.kva)} kVA, FP ${t.fp}, secundario ${t.vbt} V. Va en poste de 14 m y 750 kgf porque en el mismo apoyo están la red de ${kv(S.V13)} kV, la medida en AT y el transformador (RA8-028 6.2.1). Fusible ${t.fusible}.`,
+    lab: [{ p: [x, 13.4, 32], t: `Red ${kv(S.V13)} kV · ACSR` }, { p: [x + 0.2, 12.1, 32], t: `Cortacircuito 15 kV · fusible ${t.fusible}`, k: 'h' }, { p: [x + 0.35, 11.1, 31.4], t: 'DPS ZnO 12 kV · 10 kA' },
+      { p: [x + 0.35, 10.2, 32.6], t: `TC/TP medida AT · RT ${t.rt}`, k: 'y' }, { p: [x + 0.62, 8.0, 32], t: `${id} · ${kv(t.kva)} kVA · ${t.vbt} V`, k: 'h' }, { p: [x + 0.35, 1.9, 32], t: 'Tablero de medida · visor a 2,0 m', k: 'g' }, { p: [x + 0.4, 4.4, 32.55], t: `Banco ${f1(t.qc, 1)} kVAR` }],
+    L: { kick: `${t.codigo} · poste · RA8-028`, h: `${id} · ${kv(t.kva)} kVA`, sec: [
+      ['Datos', [R('Potencia / FP', `${kv(t.kva)} kVA · ${t.fp}`, 'DATO'), R('Relación', `${f1(S.V13 * 1000, 0)} / ${t.vbt} V`, 'DATO'), R('Z% trafo', `${f1(t.zt)} %`, 'DATO'), R('In primario', `${f1(t.ipri)} A`), R('In secundario', `${f1(t.isec)} A`)]],
+      ['Protección MT', [R(S.is132 ? 'Fusible (RA8-006)' : 'Fusible', t.fusible, 'NORMA', 1), R('Rango 1,25–3·In', `${f1(t.fus_min)} – ${f1(t.fus_max)} A`), R('Bajante (RA8-006)', t.bajante, 'NORMA')]],
+      ['Medida en AT (RA8-028)', [R('Ipc = S/(√3·V)', `${f1(t.ipc)} A`), R('Relación TC', t.rt, 'NORMA', 1), R('Criterio', t.rtcrit, 'NORMA')]],
+      ['Interruptor general BT', [R('1,25 · I', `${f1(t.id125, 1)} A`), R('Interruptor (NEC 240.6)', `${t.breaker} A`, 'CALC', 1), R('Icc en bornes BT', `${f1(t.icc)} kA`), R('Icu normalizado', t.icu ? `${t.icu} kA` : '> 200 kA', 'CALC', 1), R('Tierra (NEC 250.122)', t.tierra, 'NORMA')]]] },
+    Rt: { kick: 'Estructura del nodo', h: 'Poste y cumplimiento', sec: [['Estructura', [R('Poste', '14 m · 750 kgf', 'NORMA', 1), R('Cruceta en bandera', '16 m', 'NORMA'), R('Distancias', '0,35 m H · 0,9 m V', 'NORMA')]],
+      ['Compensación', [R('Qc para FP 0,95', `${f1(t.qc, 1)} kVAR`), R('I BT antes → después', `${f1(t.isec, 1)} → ${f1(t.isec2, 1)} A`)]]],
+      chk: [['Fusible ≤ 300 % In', 1], ['Icu ≥ Icc', !!t.icu], ['Medida en AT', t.kva > 15], ['Protección BT en edificación', 1]] }
+  };
+}
+function innerBeat(t) {
+  const L0 = LAY.inner[t.id], x = L0.x, id = t.id, ch = t.celda_alt / 1000;
+  return {
+    n: id, t: `${id} · ${kv(t.kva)} kVA en celda interior`, cam: [x, 1.2, 22.5, 20, 22, 9], f: [id], dist: 1,
+    txt: `${t.codigo}: ${kv(t.kva)} kVA. Supera 150 kVA, por eso no va en poste (RA8-006) sino en celda metálica: 400 mm laterales entre partes vivas y la celda, altura mínima ${t.celda_alt} mm (Tabla 2) y ventilación de ${f1(t.vent_m2)} m² (20 cm²/kVA, RA8-013 7.11.1).`,
+    lab: [{ p: [x - 0.4, ch + 0.75, 22.5], t: `${id} · ${kv(t.kva)} kVA · ${t.vbt} V`, k: 'h' }, { p: [x, 1.15, 23.6], t: '≥ 400 mm laterales', k: 'h' }, { p: [x + 1.6, ch, 23.2], t: `Altura ${t.celda_alt} mm`, k: 'g' }, { p: [x, 0.4, 23.3], t: 'Rejilla inferior 40 %' }, { p: [x + 0.9, ch - 0.35, 21.5], t: 'Rejilla superior 60 %' }],
+    L: { kick: `${t.codigo} · interior · RA8-013`, h: `${id} · ${kv(t.kva)} kVA`, sec: [
+      ['Datos', [R('Potencia / FP', `${kv(t.kva)} kVA · ${t.fp}`, 'DATO'), R('Relación', `${f1(S.V13 * 1000, 0)} / ${t.vbt} V`, 'DATO'), R('Z% trafo', `${f1(t.zt)} %`, 'DATO'), R('In primario', `${f1(t.ipri)} A`), R('In secundario', `${f1(t.isec)} A`)]],
+      ['Protección MT', [R('Fusible', t.fusible, 'NORMA', 1), R('1,25·In mín.', `${f1(t.fus_min)} A`), R('3·In máx.', `${f1(t.fus_max)} A`)]],
+      ['Medida en AT', [R('Ipc', `${f1(t.ipc)} A`), R('Relación TC', t.rt, 'CALC', 1)]],
+      ['Interruptor general BT', [R('1,25 · I', `${f1(t.id125, 1)} A`), R('Interruptor', `${t.breaker} A`, 'CALC', 1), R('Icc BT', `${f1(t.icc)} kA`), R('Icu', t.icu ? `${t.icu} kA` : '> 200 kA', 'CALC', 1)]]] },
+    Rt: { kick: 'Celda · RA8-013', h: 'Distancias y temperatura', sec: [['Celda', [R('Laterales', '≥ 400 mm', 'NORMA'), R('Altura mínima', `${t.celda_alt} mm`, 'NORMA', 1), R('A la pared', '≥ 100 mm', 'NORMA'), R('Grado IP', '≥ IP20', 'NORMA')]],
+      ['Ventilación', [R('Área neta (20 cm²/kVA)', `${f1(t.vent_m2)} m²`, 'CALC', 1), R('Superior 60 %', `${f1(t.vent_m2 * 0.6)} m²`), R('Inferior 40 %', `${f1(t.vent_m2 * 0.4)} m²`), R('Relé 49 clase F', '110 / 130 °C', 'NORMA')]],
+      ['Compensación', [R('Qc para FP 0,95', `${f1(t.qc, 1)} kVAR`)]]],
+      chk: [['Limitador 1,25–3·In', 1], ['Icu ≥ Icc', !!t.icu], ['Altura Tabla 2', 1], [t.kva > 1000 ? 'Requiere ventilación forzada (> 1 MVA)' : 'Ventilación natural (≤ 1 MVA)', 1]] },
+    note: 'Si el transformador es en aceite va en bóveda (NTC 2050 sec. 450); RA8-013 aplica a transformadores secos.'
+  };
+}
+function buildSteps() {
+  const Vp = kv(S.V44), Vs = kv(S.V13), postes = TR.filter(t => t.montaje === 'poste'), inter = TR.filter(t => t.montaje === 'interior');
+  const sumInt = inter.reduce((a, t) => a + t.kva, 0), mp = M.p;
+  const okIth = S.icc44 <= 20, mc = S.V44 * 1.0 < 48;
+  const bx = (LAY.b.x0 + LAY.b.x1) / 2;
+  const red = postes.length ? [{
+    n: `Nodos en poste (${postes.length})`, beats: [
+      { n: 'Red', t: `Red aérea de ${Vs} kV y nodos en poste`, cam: [(11.6 + LAY.poles[postes[postes.length - 1].id]) / 2 - 4, 8, 32, 25, 18, 20 + 7 * postes.length], f: ['red13', ...postes.map(t => t.id)],
+        txt: `${postes.map(t => t.id).join(', ')} son de máximo 150 kVA: se permiten en poste (RA8-006). Cada uno es monousuario y supera 15 kVA, así que se mide en alta tensión con TC y TP (RA8-028).`,
+        lab: [...postes.map(t => ({ p: [LAY.poles[t.id], 14.5, 32], t: `${t.id} · ${kv(t.kva)} kVA`, k: 'h' })), { p: [11.6, 14.5, 32], t: 'Riser', k: 'y' }],
+        L: { kick: 'RA8-006 · RA8-028', h: 'Nodos en poste', sec: [['Criterios', [R('Límite en poste', '≤ 150 kVA', 'NORMA', 1), R('Poste trifásico con medida', '14 m · 750 kgf', 'NORMA'), R('Medida', 'Indirecta en AT', 'NORMA')]]] } },
+      ...postes.map(poleBeat)]
+  }] : [];
+  const intr = inter.length ? [{
+    n: `Subestación interior (${inter.length})`, beats: [
+      { n: 'Edificio', t: `Subestación interior para ${inter.map(t => t.id).join(', ')}`, cam: [bx, 3, 22.5, 25, 34, 10 + 2.2 * (LAY.b.x1 - LAY.b.x0)], f: ['edif', ...inter.map(t => t.id)], dist: 1,
+        txt: `Superan 150 kVA: RA8-006 prohíbe el poste y deben ir en subestación interior. Con medida en MT su capacidad es de libre elección (RA8-013 6.2.c); secos clase F a ${Vs} kV van en celda metálica (6.3.b).`,
+        lab: inter.map(t => ({ p: [LAY.inner[t.id].x, t.celda_alt / 1000 + 0.8, 22.5], t: `${t.id} · ${kv(t.kva)} kVA`, k: 'h' })),
+        L: { kick: 'RA8-013', h: '¿Por qué interior?', sec: [['Criterios', [R('> 150 kVA', 'No va en poste', 'NORMA', 1), R('Medida en MT', 'Capacidad libre (6.2.c)', 'NORMA'), R('Secos clase F/H/C', 'Celda metálica (6.3.b)', 'NORMA'), R('Secos clase A/B', 'Bóveda 1 h (6.3.a)', 'NORMA'), R('Intemperie', 'No permitido (9.6)', 'NORMA')]]] },
+        Rt: { kick: 'Ventilación del cuarto', h: 'RA8-013 7.11.1 j', sec: [['Área total', [R('Suma de potencias', `${kv(sumInt)} kVA`, 'CALC'), R('20 cm²/kVA', `${f1(sumInt * 20 / 10000)} m²`, 'CALC', 1)]]], chk: [['Acceso para retiro (9.3)', 1]] } },
+      ...inter.map(innerBeat)]
+  }] : [];
+  return [
+    { n: 'Datos de entrada', beats: [{ n: 'Datos', t: 'Ingrese los datos del proyecto', cam: [-6, 2, 12, 32, 30, 105], ov: 'datos', txt: 'Escriba los valores del transformador principal, de cada transformador de distribución y del suelo. Pulse «Calcular y ver en 3D»: el motor recalcula todo con las normas EPM y la escena se redibuja (los de más de 150 kVA pasan a la subestación interior).' }] },
+    { n: 'Portada', beats: [{ n: 'Portada', t: `Subestación ${Vp}/${Vs} kV y red de ${TR.length} transformadores`, cam: [-6, 2, 12, 32, 30, 105], ov: 'portada', txt: 'Recorrido 3D: punto de conexión, bahía de alta tensión, transformador principal, red de distribución, nodos en poste, subestación interior, malla de tierra y compensación. Cada valor indica su fuente: NORMA, CALC o DATO.' }] },
+    { n: 'Ficha general', beats: [{ n: 'Ficha', t: 'Ficha general del proyecto', cam: [0, 2, 10, 210, 32, 95], ov: 'ficha', txt: `Trafo principal de ${kv(S.S)} kVA a ${f1(S.carg)} % con ${f1(S.reserva)} kVA de reserva; ${TR.length} transformadores que suman ${kv(S.kvaTot)} kVA instalados.` }] },
+    { n: 'Unifilar y cargas', beats: [
+      { n: 'Unifilar', t: 'Diagrama unifilar', cam: [0, 2, 10, 0, 60, 120], ov: 'unifilar', txt: `Red ${Vp} kV → bahía (seccionador con PAT, DPS, TC, TP, fusibles, seccionador bajo carga) → trafo ${kv(S.S)} kVA → barraje ${Vs} kV → ${TR.length} transformadores.` },
+      { n: 'Cuadro de cargas', t: 'Cuadro de cargas', cam: [0, 2, 10, 0, 60, 120], ov: 'cargas', txt: `Suma vectorial: P = ${f1(S.P)} kW, Q = ${f1(S.Q)} kVAR, S = ${f1(S.Stot)} kVA, FP = ${f1(S.fp, 4)}.` }] },
+    { n: `Punto de conexión ${Vp} kV`, beats: [
+      { n: 'Línea', t: `Punto de conexión a la red de ${Vp} kV`, cam: [-36, 9, 0, 55, 16, 40], f: ['linea44', 'guarda'], txt: `Red con cable de guarda. Potencia de cortocircuito ${kv(S.Scc)} MVA → Icc = ${f1(S.icc44)} kA, ${okIth ? 'menor' : 'MAYOR'} que los 20 kA asignados a los equipos (NC-RA8-060 Tabla 1).`,
+        lab: [{ p: [-46, 13.4, 0], t: `3 fases ${Vp} kV`, k: 'h' }, { p: [-38, 14.3, 0], t: 'Cable de guarda' }, { p: [-46, 7, 0.2], t: 'Bajante a pozos capacitivos', k: 'y' }],
+        L: { kick: 'Punto de conexión · PCC', h: `Red EPM ${Vp} kV`, sec: [['Red', [R('Tensión nominal', `${Vp} kV`, 'DATO'), R('Scc red', `${kv(S.Scc)} MVA`, 'DATO'), R('Icc trifásica', `${f1(S.icc44)} kA`, 'CALC', 1), R('Pico ip = κ√2·Icc', `${f1(S.ip44)} kA`)]], ['Conductor', [R('Alimentador 44 kV', '≥ 1/0 AWG', 'NORMA'), R('En la bahía', 'Hawk 477 ACSR', 'NORMA')]]] },
+        Rt: { kick: 'NC-RA8-060 Tabla 1', h: 'Valores asignados', sec: [['Aislamiento', [R('Um', '52 kV', 'NORMA'), R('BIL', '250 kV', 'NORMA'), R('Ith / tk', '20 kA / 1 s', 'NORMA'), R('Ip', '50 kA', 'NORMA')]]], chk: [['Icc ≤ Ith 20 kA', okIth], ['ip ≤ 50 kA', S.ip44 <= 50]] } },
+      { n: 'Pórtico', t: 'Pórtico de llegada', cam: [-10, 7, 0, 70, 18, 22], f: ['portico', 'linea44'], txt: 'Pórtico en celosía de acero galvanizado (ASTM A572-GR50 y platinas A36). Separación entre fases de 1,3 m, como en la Figura 10 de NC-RA8-060 (ancho de campo 6,2 m).',
+        lab: [{ p: [-10, 10.6, 0], t: 'Pórtico celosía · 6,2 m de ancho', k: 'h' }, { p: [-10, 9.0, -1.3], t: 'Cadena de aisladores' }],
+        L: { kick: 'NC-RA8-060 Fig. 10', h: 'Ancho de campo', sec: [['Geometría', [R('Entre fases a', '1,30 m', 'NORMA'), R('h/2 + VB', '1,80 m', 'NORMA'), R('Ancho = 2(1,8) + 2(1,3)', '6,20 m', 'CALC', 1)]]] } }] },
+    { n: `Bahía de ${Vp} kV`, beats: [
+      { n: 'Guion', t: 'Orden de la bahía (RA8-060 num. 3)', cam: [-2, 4, 0, 28, 22, 24], f: ['secc_pat', 'dps44', 'tc44', 'tp44', 'fus44', 'sbc44', 'cond44'], txt: 'Desde la línea: seccionador con cuchilla de puesta a tierra → DPS → TC → TP → portafusibles → seccionador bajo carga → transformador. El DPS va antes de los equipos para recortar el rayo.',
+        lab: [{ p: [-7.5, 5.7, -1.3], t: '1 · Seccionador con PAT', k: 'h' }, { p: [-5, 5.2, -1.3], t: '2 · DPS', k: 'h' }, { p: [-3, 4.8, -1.3], t: '3 · TC', k: 'h' }, { p: [-1, 4.7, -1.3], t: '4 · TP', k: 'h' }, { p: [1, 5.2, -1.3], t: '5 · Fusibles', k: 'h' }, { p: [3, 5.7, -1.3], t: '6 · Seccionador bajo carga', k: 'h' }, { p: [7.7, 4.6, 0], t: `7 · Trafo ${kv(S.S)} kVA`, k: 'h' }],
+        L: { kick: 'RA8-060 num. 3', h: 'Elementos de la bahía', sec: [['Elementos', [R('Seccionador con PAT', '52 kV · 1250 A · 20 kA', 'NORMA'), R('DPS', 'ZnO 60 kV · 10 kA', 'NORMA'), R('TC', S.id44 <= 200 ? '100-200/1-1-1 A' : '300-600/1-1-1 A', 'NORMA'), R('TP', '52 kV · 0,2', 'NORMA'), R('Fusible', `${S.fus44 ?? '> 200'} A`, 'CALC'), R('Seccionador bajo carga', `${S.sbc ?? '> 600'} A`, 'CALC')]]] } },
+      { n: 'Seccionador PAT', t: 'Seccionador tripolar con cuchilla de puesta a tierra', cam: [-7.5, 4.3, 0, 40, 16, 10], f: ['secc_pat'], txt: 'Da corte visible y, con la cuchilla de tierra, descarga la tensión residual antes de trabajar. El enclavamiento mecánico impide cerrar la tierra con el seccionador cerrado (RA8-060 3.2).',
+        lab: [{ p: [-7.5, 5.6, 0], t: 'Seccionador 52 kV · 1250 A · 20 kA', k: 'h' }, { p: [-6.75, 4.4, 1.3], t: 'Cuchilla de puesta a tierra', k: 'y' }, { p: [-7.5, 1.3, -2.75], t: 'Mando manual' }],
+        L: { kick: 'NC-RA8-060 num. 4.3', h: 'Seccionador con PAT', sec: [['Especificación', [R('Tensión / BIL', '52 kV / 250 kV', 'NORMA'), R('Corriente nominal', '1250 A', 'NORMA', 1), R('Cortocircuito', '20 kA', 'NORMA'), R('Id de la bahía', `${f1(S.id44)} A`)]]] },
+        Rt: { kick: 'Seguridad', h: 'Enclavamientos', sec: [['Secuencia', [R('1', 'Abrir seccionador', ''), R('2', 'Verificar ausencia de tensión', ''), R('3', 'Cerrar cuchilla de tierra', '')]]], chk: [[`1250 A ≥ ${f1(S.id44)} A`, S.id44 <= 1250], ['Enclavamiento mecánico', 1]] } },
+      { n: 'DPS', t: 'Descargadores de sobretensión (DPS)', cam: [-5, 4.2, 0, 40, 14, 9], f: ['dps44'], txt: `ZnO tipo estación: Ur 60 kV, MCOV 48 kV, 10 kA (RA8-060 3.3). En un sistema en delta, durante una falla a tierra las fases sanas suben a ${Vp} kV; el DPS ${mc ? 'las soporta porque su MCOV es 48 kV' : 'NO las soporta: revise la tensión'}.`,
+        lab: [{ p: [-5, 5.1, 0], t: 'DPS ZnO 60 kV · MCOV 48 kV · 10 kA', k: 'h' }, { p: [-4.65, 1.5, 1.3], t: 'Bajante a tierra Cu 4/0', k: 'y' }],
+        L: { kick: 'RA8-060 num. 3.3 · NC-RA8-060 4.1', h: 'DPS', sec: [['Especificación', [R('Tipo', 'ZnO sin explosores', 'NORMA'), R('Ur', '60 kV', 'NORMA'), R('MCOV', '48 kV', 'NORMA', 1), R('In descarga', '10 kA', 'NORMA'), R('Puesta a tierra', 'Cu 4/0 AWG', 'NORMA')]], ['Verificación', [R('Fase sana en falla', `${Vp} kV`, 'CALC'), R('Fase normal', `${f1(S.V44 / SQ3, 1)} kV`, 'CALC')]]] },
+        Rt: { kick: 'Coordinación', h: 'Aislamiento', sec: [['Equipos', [R('BIL protegido', '250 kV', 'NORMA'), R('Ubicación', 'Antes de TC/TP', 'NORMA')]]], chk: [[`MCOV 48 > ${Vp} kV`, mc]] } },
+      { n: 'TC', t: 'Transformadores de corriente de la frontera', cam: [-3, 3.6, 0, 40, 14, 8.5], f: ['tc44'], txt: `Reducen ${f1(S.ipn44)} A a una corriente segura para el medidor. NC-RA8-060 4.5: TC de doble relación con un núcleo 0.2S para medida y dos 5P20 para protección.`,
+        lab: [{ p: [-3, 4.7, 0], t: 'TC 100-200/1-1-1 A · 0.2S + 2×5P20', k: 'h' }, { p: [-3.9, 0.6, -3.0], t: 'Cables a la bornera de medida', k: 'g' }],
+        L: { kick: 'NC-RA8-060 num. 4.5', h: 'TC', sec: [['Especificación', [R('Relación', S.id44 <= 200 ? '100-200/1-1-1 A' : '300-600/1-1-1 A', 'NORMA', 1), R('Medida', '0.2S · 2,5 VA', 'NORMA'), R('Protección', '2 × 5P20 · 20 VA', 'NORMA')]], ['Cálculo', [R('Ipn', `${f1(S.ipn44)} A`), R('Secundario a plena carga (100/1)', `${f1(S.ipn44 / 100, 3)} A`)]]] },
+        Rt: { kick: 'Medida indirecta', h: 'Factor de multiplicación', sec: [['FM', [R('RTC', '100/1 = 100', 'NORMA'), R('RTP', `${f1(S.V44 * 1000, 0)}/115 = ${f1(S.rtp)}`, 'DATO'), R('FM = RTC × RTP', f1(S.fm, 0), 'CALC', 1)]]], chk: [['3 TC + 3 TP en Y', 1], ['Núcleo de medida exclusivo', 1]] } },
+      { n: 'TP', t: 'Transformadores de potencial', cam: [-1, 3.4, 0, 40, 14, 8.5], f: ['tp44'], txt: `Llevan la tensión de fase (${f1(S.vfase44 / 1000, 1)} kV) a un valor normalizado para el medidor. 52 kV, clase 0.2, 5 VA por núcleo (NC-RA8-060 4.2). Factor de tensión 1,2 continuo y 1,9 por 8 h (RA8-060 3.5).`,
+        lab: [{ p: [-1, 4.5, 0], t: `TP ${f1(S.V44 * 1000, 0)}/√3 : 115/√3 V · 0,2`, k: 'h' }],
+        L: { kick: 'RA8-060 num. 3.5 · NC 4.2', h: 'TP', sec: [['Especificación', [R('Tensión máx.', '52 kV', 'NORMA'), R('Clase', '0,2', 'NORMA'), R('Burden', '5 VA/núcleo', 'NORMA'), R('Factor de tensión', '1,2 cont. · 1,9 / 8 h', 'NORMA')]], ['Cálculo', [R('Tensión de fase', `${f1(S.vfase44, 0)} V`), R('Secundario de fase', '66,4 V')]]] } },
+      { n: 'Fusibles', t: 'Portafusibles y fusibles', cam: [1, 4.2, 0, 40, 14, 9], f: ['fus44'], txt: `RA8-060 permite seccionador bajo carga + fusibles en lugar de interruptor (num. 3, ítem 8). Id = 1,25 × ${f1(S.ipn44)} = ${f1(S.id44)} A → fusible de ${S.fus44 ?? '> 200'} A, máximo ${f1(S.fus44max, 1)} A (300 % In).`,
+        lab: [{ p: [1, 5.3, 0], t: `Portafusible · fusible ${S.fus44 ?? '> 200'} A`, k: 'h' }],
+        L: { kick: 'RA8-060 num. 3.7', h: 'Fusible', sec: [['Cálculo', [R('In', `${f1(S.ipn44)} A`), R('Id = 1,25·In', `${f1(S.id44)} A`), R('Fusible normalizado', `${S.fus44 ?? '> 200'} A`, 'CALC', 1), R('Máximo 300 % In', `${f1(S.fus44max, 1)} A`, 'NORMA'), R('Ruptura ≥ Icc', `${f1(S.icc44)} kA`)]]] },
+        Rt: { kick: 'Fusible o interruptor', h: 'Comparación', sec: [['Opciones RA8-060', [R('Ítems 4 + 7', 'Secc. bajo carga + fusibles', 'NORMA'), R('Ítem 8', 'Interruptor', 'NORMA'), R('Elegido', 'Fusibles', '')]]], chk: [['Id < fusible < 300 % In', !!S.fus44 && S.fus44 <= S.fus44max]] } },
+      { n: 'Secc. bajo carga', t: 'Seccionador tripolar bajo carga', cam: [3, 4.3, 0, 40, 16, 10], f: ['sbc44'], txt: `Abre con corriente de carga y las 3 fases a la vez. Valores RA8-060 3.4: 100-200-400-600 A → ${S.sbc ?? '> 600'} A ≥ ${f1(S.id44)} A. Cortocircuito 8 kA durante 3 s: 192 kA²s frente a ${f1(S.i2t, 1)} kA²s de la falla.`,
+        lab: [{ p: [3, 5.7, 0], t: `Seccionador bajo carga 52 kV · ${S.sbc ?? '> 600'} A`, k: 'h' }, { p: [3, 4.0, 1.6], t: 'Eje tripolar' }, { p: [3, 1.3, -2.75], t: 'Mando manual' }],
+        L: { kick: 'RA8-060 num. 3.4', h: 'Seccionador bajo carga', sec: [['Verificación', [R('Corriente', `${f1(S.id44)} → ${S.sbc ?? '> 600'} A`, 'CALC', 1), R('Térmico', `${f1(S.i2t, 1)} ≤ 192 kA²s`, 'CALC'), R('Pico', `${f1(S.ip44)} ≤ 20 kA`, 'CALC'), R('BIL', '250 kV', 'NORMA')]]] },
+        Rt: { kick: 'Cumplimiento', h: 'Resultado', sec: [], chk: [['Corriente ≥ Id', !!S.sbc], ['8 kA · 3 s', S.i2t <= 192], ['20 kA pico', S.ip44 <= 20]] } }] },
+    { n: `Transformador ${kv(S.S)} kVA`, beats: [
+      { n: 'Datos', t: `Transformador de potencia ${kv(S.S)} kVA`, cam: [7.7, 2.2, 0, 50, 18, 12], f: ['trafo'], txt: `${kv(S.S)} kVA, ${Vp}/${Vs} kV, Dyn, Z = ${f1(S.Zm)} %. Relación a = ${f1(S.a, 3)}: In = ${f1(S.ipn44)} A en ${Vp} kV y ${f1(S.ipn13)} A en ${Vs} kV. Opera al ${f1(S.carg)} %.`,
+        lab: [{ p: [6.5, 4.8, 0], t: `Bujes AT ${Vp} kV`, k: 'h' }, { p: [8.9, 3.8, 0], t: `Bujes BT ${Vs} kV` }, { p: [6.7, 4.4, -0.6], t: 'Tanque conservador' }, { p: [7.7, 1.6, -1.9], t: 'Radiadores ONAN' }],
+        L: { kick: 'RA8-060 num. 3.9', h: `Trafo ${kv(S.S)} kVA`, sec: [['Relación', [R(`a = ${Vp}/${Vs}`, f1(S.a, 3), 'CALC', 1), R(`In ${Vp} kV`, `${f1(S.ipn44)} A`), R('I fase Δ', `${f1(S.ifase44)} A`), R(`In ${Vs} kV`, `${f1(S.ipn13)} A`), R('V fase Y', `${S.vfase13} V`)]], ['Operación', [R('Demanda', `${f1(S.Stot)} kVA`), R('Cargabilidad', `${f1(S.carg)} %`, 'CALC', 1), R('Corriente real', `${f1(S.ireal13)} A`)]]] },
+        Rt: { kick: 'Protección secundaria', h: 'NEC 450.3(A)', sec: [[`${Vs} kV`, [R('Ajuste 1,25·Is', `${f1(S.id13)} A`), R(`Máx. ${S.pct13} % (Z ${S.Zm <= 6 ? '≤' : '>'} 6 %)`, `${f1(S.max13, 1)} A`, 'NORMA')]], ['Aislamiento', [R('BIL', '250 kV', 'NORMA'), R('Conexión', 'Δ – Y aterrizada', 'NORMA')]]], chk: [['Cargabilidad ≤ 100 %', S.carg <= 100]] } },
+      { n: 'Prueba de cortocircuito', t: 'Prueba de cortocircuito', cam: [7.7, 2.8, 0, 110, 22, 11], f: ['trafo'], txt: `Con el secundario en corto se sube la tensión hasta que circula la corriente nominal. Vcc = Z% × Vn = ${f1(S.Zm / 100, 4)} × ${f1(S.V44 * 1000, 0)} = ${f1(S.vcc44, 0)} V para que pasen ${f1(S.ipn44)} A. Con Z se calcula la corriente de falla.`,
+        lab: [{ p: [6.5, 4.8, 0], t: `Vcc = ${f1(S.vcc44, 0)} V · I = ${f1(S.ipn44)} A`, k: 'h' }, { p: [8.9, 3.8, 0], t: 'Secundario en cortocircuito', k: 'y' }],
+        L: { kick: 'Prueba de rutina', h: 'Ensayo de cortocircuito', sec: [['Medición', [R('Z%', `${f1(S.Zm)} %`, 'DATO', 1), R(`Vcc (lado ${Vp} kV)`, `${f1(S.vcc44, 0)} V`), R(`Icc barraje ${Vs} kV`, `${f1(S.icc13)} kA`, 'CALC', 1)]]] } },
+      { n: 'Foso y trampa', t: 'Foso y trampa de aceite', cam: [9, -0.4, -1, 35, 32, 14], f: ['foso'], gA: 0.3, txt: 'RA8-060 num. 5: foso + trampa tipo sifón para el 100 % del aceite, área libre igual a la huella del trafo con radiadores, piedra redondeada de 2" a 3" y tubería de hierro o concreto, nunca PVC.',
+        lab: [{ p: [7.7, -0.6, -2.3], t: 'Foso · piedra 2"–3"', k: 'h' }, { p: [12, -0.4, -4.5], t: 'Trampa sifón: aceite arriba, agua abajo', k: 'y' }, { p: [15, -1.4, -4.5], t: '→ alcantarillado' }],
+        L: { kick: 'RA8-060 num. 5', h: 'Contención de aceite', sec: [['Requisitos', [R('Capacidad', '100 % del aceite', 'NORMA', 1), R('Área', '≥ huella con radiadores', 'NORMA'), R('Relleno', 'Piedra 2"–3"', 'NORMA'), R('Tubería', 'Hierro o concreto', 'NORMA')]]] } }] },
+    { n: `Salida ${Vs} kV`, beats: [
+      { n: 'Celda', t: `Protección secundaria y salida a ${Vs} kV`, cam: [11, 2, 2, 60, 18, 11], f: ['celda13'], txt: `Ajuste 1,25 × ${f1(S.ipn13)} = ${f1(S.id13)} A, con máximo de ${f1(S.max13, 1)} A (${S.pct13} %, NEC 450.3(A), Z = ${f1(S.Zm)} %). Icc en el barraje: ${f1(S.icc13)} kA.`,
+        lab: [{ p: [11.6, 2.5, 2.6], t: `Celda protección ${Vs} kV`, k: 'h' }, { p: [10.2, 3.6, -0.3], t: 'Cables 15 kV desde bujes BT' }],
+        L: { kick: `Barraje ${Vs} kV`, h: 'Salida del trafo', sec: [['Protección', [R('Ajuste 1,25·Is', `${f1(S.id13)} A`, 'CALC', 1), R(`Máximo ${S.pct13} %`, `${f1(S.max13, 1)} A`, 'NORMA'), R('Icc barraje', `${f1(S.icc13)} kA`, 'CALC', 1)]]] } },
+      { n: 'Canalización', t: 'Canalización subterránea (RS1-019)', cam: [14, 0, 16, 300, 38, 34], f: ['ductos'], gA: 0.3, txt: 'Banco de 4 ductos de 6" para 13,2 kV (y de 4" para 44 kV). Profundidad mínima: 0,75 m para 601–34 500 V y 1,00 m para 34 501–57 500 V. Pendiente mínima 0,1 % hacia las cámaras.',
+        lab: [{ p: [11.6, -0.8, 12], t: '4 ductos 6" · ≥ 0,75 m', k: 'h' }, ...(inter.length ? [{ p: [22, -0.8, 22], t: 'Ramal a subestación interior' }] : []), { p: [11.6, 6, 31.8], t: 'Poste de transición (riser)', k: 'y' }],
+        L: { kick: 'EPM RS1-019', h: 'Canalización', sec: [['Requisitos', [R('Ductos 13,2 kV', '4 × 6" (168,28 mm)', 'NORMA'), R('Ductos 44 kV', '4 × 4" (114,30 mm)', 'NORMA'), R('Profundidad 13,2 kV', '≥ 0,75 m', 'NORMA', 1), R('Profundidad 44 kV', '≥ 1,00 m', 'NORMA'), R('Pendiente', '0,1 % a 30 %', 'NORMA')]], ['Ejemplo', [R('Tramo de 50 m', 'Desnivel ≥ 5 cm', 'CALC')]]] } }] },
+    ...red, ...intr,
+    { n: 'Malla de puesta a tierra', beats: [
+      { n: 'Geometría', t: 'Malla de puesta a tierra (IEEE 80)', cam: [0, -0.5, 0, 35, 48, 22 + mp.lx], f: ['varillas'], gA: 0.25, txt: `Retícula de ${kv(mp.lx)} × ${kv(mp.ly)} m con separación de ${kv(mp.d)} m, enterrada a ${f1(mp.h)} m, conductor de ${f1(mp.area)} mm² y ${mp.nr} varillas de ${f1(mp.lr, 1)} m. Rg = ${f1(M.rg, 3)} Ω.`,
+        lab: [{ p: [0, -mp.h, -mp.ly / 2], t: `Retícula ${kv(mp.d)} m · h = ${f1(mp.h)} m`, k: 'h' }, { p: [mp.lx / 2, -mp.h - mp.lr, -mp.ly / 2], t: `Varillas ${f1(mp.lr, 1)} m`, k: 'y' }],
+        L: { kick: 'IEEE 80 · RA8-060 3.10', h: 'Malla', sec: [['Geometría', [R('Área', `${kv(mp.lx)} × ${kv(mp.ly)} m`, 'DATO'), R('Lc', `${f1(M.lc, 0)} m`), R('LR', `${f1(M.lr, 1)} m`), R('LM', `${f1(M.lm, 2)} m`)]], ['Resultado', [R('Rg (Sverak)', `${f1(M.rg, 3)} Ω`, 'CALC', 1), R('A mín. conductor', `${f1(M.a_min)} mm²`), R('Conductor', `${f1(mp.area)} mm²`, 'DATO')]]] },
+        Rt: { kick: 'RETIE Art. 15', h: 'Referencia', sec: [['Rg', [R('Referencia MT', '≤ 10 Ω', 'NORMA'), R('Calculado', `${f1(M.rg, 3)} Ω`, 'CALC', 1)]]], chk: [['Rg ≤ 10 Ω', M.ok_rg], ['A ≥ A mín', M.ok_cond]] } },
+      { n: 'Falla animada', t: 'Corriente de falla recorriendo la malla', cam: [0, -0.5, 0, 220, 50, 18 + mp.lx], gA: 0.25, anim: 'falla', txt: `Falla a tierra 3I0 = ${f1(mp.i3i0, 1)} A durante ${f1(mp.tf, 2)} s. Em = ${f1(M.em, 1)} V ${M.ok_touch ? '<' : '>'} toque tolerable ${f1(M.e_touch, 1)} V; Es = ${f1(M.es, 1)} V ${M.ok_step ? '<' : '>'} ${f1(M.e_step, 1)} V.`,
+        lab: [{ p: [7.7, 1, 0], t: 'Inyección de la falla', k: 'y' }],
+        L: { kick: 'IEEE 80', h: 'Toque y paso', sec: [['Tensiones', [R('IG', `${f1(M.ig / 1000, 3)} kA`), R('GPR', `${f1(M.gpr, 0)} V`), R('Em', `${f1(M.em, 1)} V`, 'CALC', 1), R('E toque tolerable', `${f1(M.e_touch, 1)} V`), R('Es', `${f1(M.es, 1)} V`, 'CALC', 1), R('E paso tolerable', `${f1(M.e_step, 1)} V`)]]] },
+        Rt: { kick: 'Capa superficial', h: 'Por qué la grava', sec: [['Sin grava', [R('E toque', `${f1(M.e_touch0, 1)} V`, 'CALC'), R('¿Cumple?', M.em <= M.e_touch0 ? 'Sí' : 'No', 'CALC')]], [`Con grava ${kv(mp.rhos)} Ω·m`, [R('Cs', f1(M.cs, 3)), R('E toque', `${f1(M.e_touch, 1)} V`, 'CALC', 1)]]], chk: [['Em < E toque', M.ok_touch], ['Es < E paso', M.ok_step]] } }] },
+    { n: 'Pozos y mediciones', beats: [
+      { n: 'Pozos capacitivos', t: 'Pozos capacitivos del cable de guarda', cam: [-46, 0, 2, 30, 26, 14], f: ['pozos'], gA: 0.3, txt: `Dos pozos de 90 kg unidos con 5 m de cable en Hidrosolta: R ≈ 0,030 × ρ = 0,030 × ${kv(mp.rho)} = ${f1(0.03 * mp.rho, 1)} Ω (meta ≤ 10 Ω, IEEE 1410). Con un solo pozo: ${f1(0.103 * mp.rho, 1)} Ω.`,
+        lab: [{ p: [-48.5, -0.4, 2.5], t: 'Pozo 90 kg', k: 'h' }, { p: [-43.5, -0.4, 2.5], t: 'Pozo 90 kg', k: 'h' }, { p: [-46, -0.6, 2.5], t: 'Cable 5 m en Hidrosolta', k: 'y' }, { p: [-46.2, 6, 0], t: 'Bajante del cable de guarda' }],
+        L: { kick: 'Guía de configuraciones', h: 'Pozos capacitivos', sec: [['Cálculo R ≈ k·ρ', [R('ρ suelo', `${kv(mp.rho)} Ω·m`, 'DATO'), R('1 pozo (k 0,103)', `${f1(0.103 * mp.rho, 1)} Ω`), R('2 pozos (k 0,030)', `${f1(0.03 * mp.rho, 1)} Ω`, 'CALC', 1), R('3 pozos en L (k 0,023)', `${f1(0.023 * mp.rho, 1)} Ω`), R('Error de la tabla', '± 30 %', 'NORMA')]], ['Construcción', [R('Enterramiento', '≥ 60 cm', 'NORMA'), R('Cable', '≥ 1/0', 'NORMA'), R('Foso', '1,4 m', 'NORMA')]]] },
+        Rt: { kick: 'IEEE 1410', h: 'Meta', sec: [], chk: [['2 pozos ≤ 10 Ω', 0.03 * mp.rho <= 10]] } },
+      { n: 'Wenner', t: 'Método de Wenner: resistividad del suelo', cam: [-43, 0, -22, 0, 30, 30], f: ['wenner'], only: ['wenner'], txt: `Cuatro electrodos en línea a igual distancia a: corriente por C1–C2 y tensión entre P1–P2. ρ = 2π·a·R. Para ρ = ${kv(mp.rho)} Ω·m, con a = 10 m el telurómetro leería R = ${f1(mp.rho / (20 * Math.PI))} Ω.`,
+        lab: [{ p: [-58, 0.8, -22], t: 'C1', k: 'h' }, { p: [-48, 0.8, -22], t: 'P1', k: 'h' }, { p: [-38, 0.8, -22], t: 'P2', k: 'h' }, { p: [-28, 0.8, -22], t: 'C2', k: 'h' }, { p: [-43, 0.5, -23.6], t: 'Telurómetro', k: 'y' }],
+        L: { kick: 'Guía práctica · Wenner', h: 'ρ = 2π·a·R', sec: [[`Lecturas esperadas para ρ = ${kv(mp.rho)} Ω·m`, [2, 6, 10].map(a => R(`a = ${a} m`, `R = ${f1(mp.rho / (2 * Math.PI * a))} Ω`))]] } },
+      { n: '62 %', t: 'Método del 62 %: resistencia construida', cam: [-46, 0, -22, 80, 28, 44], f: ['p62', 'pozos'], only: ['p62'], gA: 0.5, txt: 'El electrodo de corriente C va a 50 m y el de potencial P al 62 %: 31 m. El telurómetro da R = V/I. Wenner da ρ, la tabla de pozos predice R y el 62 % comprueba lo construido.',
+        lab: [{ p: [-46, 0.9, 2.5], t: 'E · puesta a tierra', k: 'y' }, { p: [-46, 0.9, -28.5], t: 'P · 31 m (62 %)', k: 'h' }, { p: [-46, 0.9, -47.5], t: 'C · 50 m', k: 'h' }],
+        L: { kick: 'Guía práctica · 62 %', h: 'R = V / I', sec: [['Montaje', [R('D (a C)', '50 m', 'NORMA'), R('P = 0,62·D', '31 m', 'CALC', 1), R('Esperado (2 pozos ± 30 %)', `${f1(0.021 * mp.rho, 1)} – ${f1(0.039 * mp.rho, 1)} Ω`, 'CALC'), R('Meta', '≤ 10 Ω', 'NORMA')]]] } }] },
+    { n: 'Compensación de reactiva', beats: [
+      { n: 'Triángulo', t: 'Cálculo del banco de condensadores', cam: [10, 3, 25, 340, 30, 70], ov: 'triangulo', txt: `Qc = P (tan φ1 − tan φ2) = ${f1(S.P)} × (${f1(S.tan1, 4)} − 0,3287) = ${f1(S.qc, 1)} kVAR. La corriente baja de ${f1(S.ireal13, 1)} a ${f1(S.i13_2, 1)} A y la cargabilidad de ${f1(S.carg)} % a ${f1(S.carg2)} %.` },
+      { n: 'Bancos', t: 'Bancos por transformador', cam: [6, 3, 27, 330, 26, 62], f: TR.map(t => 'banco_' + t.id), ov: 'bancos', txt: `Cada transformador lleva su banco; la suma (${f1(S.qc, 1)} kVAR) coincide con el cálculo global. Reactiva permitida sin cobro: 50 % de P = ${f1(S.qperm)} kVAR (CREG 015-2018).` }] },
+    { n: 'Cierre', beats: [{ n: 'Cierre', t: 'Conclusiones y datos por confirmar', cam: [2, 3, 12, 140, 30, 95], ov: 'cierre', txt: 'Diseño verificado con RA8-006, RA8-013, RA8-028, RA8-060, NC-RA8-060, RS1-019 e IEEE 80. Para cambiar cualquier valor vuelva al paso «Datos de entrada».' }] },
+  ];
+}
+// ====================================================================== SUPERPOSICIONES 2D
+let DRAFT = null;   // copia editable de los datos mientras el formulario está abierto
+const MALLA_F = [['rho', 'ρ suelo (Ω·m)'], ['rhos', 'ρ grava (Ω·m)'], ['hs', 'Espesor grava (m)'], ['lx', 'Largo malla (m)'], ['ly', 'Ancho malla (m)'], ['d', 'Separación D (m)'], ['h', 'Profundidad h (m)'], ['nr', 'N.º varillas'], ['lr', 'Long. varilla (m)'], ['tf', 'Tiempo falla tf (s)'], ['i3i0', 'Falla 3I0 (A)'], ['xr', 'Relación X/R'], ['area', 'Conductor (mm²)']];
+const PRIN_F = [['S', 'Potencia (kVA)'], ['Vp', 'V primario (kV)'], ['Vs', 'V secundario (kV)'], ['Zm', 'Impedancia Z (%)'], ['Scc', 'Scc red (MVA)']];
+function formHTML() {
+  const d = DRAFT, inp = (id, v, w = 90, t = 'number') => `<input id="${id}" type="${t}" ${t === 'number' ? 'step="any"' : ''} value="${String(v).replace(/"/g, '&quot;')}" style="width:${w}px">`;
+  const trs = d.trafos.map((t, i) => `<tr><td>${inp('t_id_' + i, t[0], 52, 'text')}</td><td>${inp('t_cod_' + i, t[1], 140, 'text')}</td><td>${inp('t_kva_' + i, t[2], 80)}</td><td>${inp('t_fp_' + i, t[3], 66)}</td><td>${inp('t_vbt_' + i, t[4], 70)}</td><td>${inp('t_z_' + i, t[5], 64)}</td><td id="mt_${i}" style="color:${t[2] <= 150 ? '#86efac' : '#fcd34d'}">${t[2] <= 150 ? 'Poste' : 'Interior'}</td><td><button class="xb" data-del="${i}" title="Quitar">✕</button></td></tr>`).join('');
+  return `<h3>Datos de entrada del proyecto</h3>
+  <div class="frm">
+    <div class="fcol"><div class="sec">Transformador principal</div>${PRIN_F.map(([k, l]) => `<label>${l}${inp('p_' + k, d[k])}</label>`).join('')}
+      <div class="sec" style="margin-top:12px">Malla y suelo (IEEE 80)</div>${MALLA_F.map(([k, l]) => `<label>${l}${inp('m_' + k, d.malla[k])}</label>`).join('')}</div>
+    <div class="fcol" style="flex:2.4"><div class="sec">Transformadores de distribución (red ${f1(d.Vs, 1)} kV)</div>
+      <table class="t frmt"><tr><th>ID</th><th>Código</th><th>kVA</th><th>FP</th><th>V BT (V)</th><th>Z (%)</th><th>Montaje</th><th></th></tr>${trs}</table>
+      <button id="fAdd" class="sb">+ Agregar transformador</button>
+      <div class="note">Montaje automático según RA8-006: ≤ 150 kVA en poste con fusible K; &gt; 150 kVA en subestación interior con fusible limitador (RA8-013). Los resultados se recalculan con las mismas fórmulas del motor (IEEE 141, NEC, RA8-028, IEEE 80).</div>
+      <div id="fErr" style="color:#fca5a5;font-size:13px;min-height:18px;margin-top:6px"></div>
+      <div style="display:flex;gap:10px;margin-top:6px"><button id="fCalc" class="p big">Calcular y ver en 3D ›</button><button id="fReset" class="sb">Restaurar datos del proyecto</button></div>
+    </div>
+  </div>`;
+}
+function readForm() {
+  const num = id => { const el = $(id); return el ? parseFloat(String(el.value).replace(',', '.')) : NaN; };
+  const o = { S: num('p_S'), Vp: num('p_Vp'), Vs: num('p_Vs'), Zm: num('p_Zm'), Scc: num('p_Scc'), malla: {}, trafos: [] };
+  MALLA_F.forEach(([k]) => o.malla[k] = num('m_' + k));
+  DRAFT.trafos.forEach((t, i) => o.trafos.push([($('t_id_' + i).value || `T${i + 1}`).trim(), ($('t_cod_' + i).value || '').trim(), num('t_kva_' + i), num('t_fp_' + i), num('t_vbt_' + i), num('t_z_' + i)]));
+  return o;
+}
+function validate(o) {
+  const bad = [];
+  PRIN_F.forEach(([k, l]) => { if (!(o[k] > 0)) bad.push(l); });
+  if (o.Vs >= o.Vp) bad.push('V secundario debe ser menor que V primario');
+  MALLA_F.forEach(([k, l]) => { if (!(o.malla[k] > 0) && !(k === 'nr' && o.malla[k] === 0)) bad.push(l); });
+  if (!o.trafos.length) bad.push('Agregue al menos un transformador');
+  const ids = new Set();
+  o.trafos.forEach(t => {
+    if (!(t[2] > 0)) bad.push(`${t[0]}: kVA`); if (!(t[3] > 0 && t[3] <= 1)) bad.push(`${t[0]}: FP entre 0 y 1`);
+    if (!(t[4] > 0)) bad.push(`${t[0]}: V BT`); if (!(t[5] > 0)) bad.push(`${t[0]}: Z %`);
+    if (ids.has(t[0])) bad.push(`ID repetido ${t[0]}`); ids.add(t[0]);
+  });
+  return bad;
+}
+function wireForm() {
+  if (!$('fCalc')) return;
+  const keep = () => { try { DRAFT = readForm(); } catch (e) { } };
+  DRAFT.trafos.forEach((t, i) => $('t_kva_' + i).addEventListener('input', e => { const v = parseFloat(String(e.target.value).replace(',', '.')), c = $('mt_' + i); if (!(v > 0)) { c.textContent = '—'; return; } c.textContent = v <= 150 ? 'Poste' : 'Interior'; c.style.color = v <= 150 ? '#86efac' : '#fcd34d'; }));
+  $('ovbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { keep(); DRAFT.trafos.splice(+b.dataset.del, 1); $('ovbox').innerHTML = formHTML(); wireForm(); });
+  $('fAdd').onclick = () => { keep(); const n = DRAFT.trafos.length + 1; DRAFT.trafos.push([`T${n}`, `Trafo nuevo ${n}`, 75, 0.85, 220, 5.75]); $('ovbox').innerHTML = formHTML(); wireForm(); };
+  $('fReset').onclick = () => { DRAFT = JSON.parse(JSON.stringify(DEF)); $('ovbox').innerHTML = formHTML(); wireForm(); };
+  $('fCalc').onclick = () => {
+    const o = readForm(), bad = validate(o);
+    if (bad.length) { $('fErr').textContent = 'Revise: ' + bad.slice(0, 6).join(' · '); return; }
+    applyData(o); si = 2; bi = 0; show();
+  };
+}
+function ovHTML(k) {
+  const Vp = kv(S.V44), Vs = kv(S.V13), np = TR.filter(t => t.montaje === 'poste').length, ni = TR.length - np;
+  if (k === 'datos') { DRAFT = JSON.parse(JSON.stringify(INP)); return formHTML(); }
+  if (k === 'portada') return `<div class="portada"><div class="k">${D.proyecto.institucion.toUpperCase()} · SUSTENTACIÓN TÉCNICA</div><h1>Subestación <span>${Vp}/${Vs} kV</span> de ${kv(S.S)} kVA y red de <span>${TR.length} transformadores</span></h1><div style="color:#9fb3c8;font-size:14px">Diseño según normas EPM (RA8-006, RA8-013, RA8-028, RA8-060, NC-RA8-060, RS1-019), IEEE 80 y RETIE.</div><div class="who">${D.proyecto.autores.map(a => `<div>${a}</div>`).join('')}</div></div>`;
+  if (k === 'ficha') {
+    const c = [['Trafo principal', `${kv(S.S)} kVA`, `${Vp}/${Vs} kV · Dyn · Z ${f1(S.Zm)} %`], ['Demanda', `${f1(S.Stot)} kVA`, `Cargabilidad ${f1(S.carg)} % · reserva ${f1(S.reserva)} kVA`], [`Icc ${Vp} kV`, `${f1(S.icc44)} kA`, `Scc ${kv(S.Scc)} MVA · ${S.icc44 <= 20 ? '≤' : '>'} 20 kA`], [`Icc barraje ${Vs} kV`, `${f1(S.icc13)} kA`, 'IEEE 141 · Sb 100 MVA'],
+      ['Malla IEEE 80', `${f1(M.rg, 3)} Ω`, `Em ${f1(M.em, 1)} V ${M.ok_touch ? '<' : '>'} ${f1(M.e_touch, 1)} V`], ['Factor de potencia', f1(S.fp, 4), `P ${f1(S.P)} kW · Q ${f1(S.Q)} kVAR`], ['Compensación', `${f1(S.qc, 1)} kVAR`, 'Para FP 0,95'], ['Transformadores', `${TR.length} · ${kv(S.kvaTot)} kVA`, `${np} en poste · ${ni} en interior`]];
+    const warn = [S.carg > 100 && 'Trafo principal sobrecargado', S.icc44 > 20 && 'Icc supera 20 kA de los equipos', !M.ok_touch && 'No cumple tensión de toque', !M.ok_step && 'No cumple tensión de paso', !M.ok_rg && 'Rg mayor a 10 Ω', !S.is132 && `Tablas EPM de fusibles K y TC son para 13,2 kV: con ${Vs} kV se usan criterios de cálculo`].filter(Boolean);
+    return `<h3>Ficha general · resultados del cálculo</h3><div class="cards">${c.map(x => `<div><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('')}</div>${warn.length ? `<div class="note" style="border-color:#ef4444"><b style="color:#fca5a5">Atención:</b> ${warn.join(' · ')}</div>` : `<div class="note"><b style="color:#86efac">✓</b> Todas las verificaciones principales cumplen.</div>`}`;
+  }
+  if (k === 'cargas') return `<h3>Cuadro de cargas · red ${Vs} kV</h3><table class="t"><tr><th>ID</th><th>Código</th><th>Montaje</th><th>kVA</th><th>FP</th><th>V BT</th><th>I MT (A)</th><th>I BT (A)</th><th>P (kW)</th><th>Q (kVAR)</th></tr>${TR.map(t => `<tr><td>${t.id}</td><td>${t.codigo}</td><td>${t.montaje === 'poste' ? 'Poste' : 'Interior'}</td><td>${kv(t.kva)}</td><td>${t.fp}</td><td>${t.vbt}</td><td>${f1(t.ipri)}</td><td>${f1(t.isec)}</td><td>${f1(t.p)}</td><td>${f1(t.q)}</td></tr>`).join('')}<tr class="tot"><td colspan="3">Total</td><td>${kv(S.kvaTot)}</td><td>${f1(S.fp, 4)}</td><td></td><td></td><td></td><td>${f1(S.P)}</td><td>${f1(S.Q)}</td></tr></table>`;
+  if (k === 'unifilar') return `<h3>Diagrama unifilar</h3>${unifilarSVG()}`;
+  if (k === 'triangulo') return `<h3>Triángulo de potencias y cálculo paso a paso</h3><div style="display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:center">${triSVG()}<table class="t">
+    <tr><th>Paso</th><th>Cálculo</th></tr><tr><td>1</td><td>P = ${f1(S.P)} kW</td></tr><tr><td>2</td><td>tan φ1 = ${f1(S.Q)} / ${f1(S.P)} = ${f1(S.tan1, 4)} (φ1 = ${f1(S.phi1)}°)</td></tr><tr><td>3</td><td>FP 0,95 → tan φ2 = 0,3287</td></tr><tr><td>4</td><td>Qc = ${f1(S.P)} × ${f1(S.tan1 - 0.3287, 4)} = ${f1(S.qc, 1)} kVAR</td></tr><tr><td>5</td><td>Q' = ${f1(S.Q)} − ${f1(S.qc, 1)} = ${f1(S.q2)} kVAR</td></tr><tr class="tot"><td>6</td><td>S' = ${f1(S.s2, 1)} kVA → FP = 0,950 ✓</td></tr></table></div>`;
+  if (k === 'bancos') return `<h3>Cuadro de compensación por transformador (FP 0,95)</h3><table class="t"><tr><th>ID</th><th>P (kW)</th><th>FP</th><th>Q (kVAR)</th><th>Qc (kVAR)</th><th>Q final</th><th>S final</th><th>I BT antes → después</th></tr>${TR.map(t => `<tr><td>${t.id}</td><td>${f1(t.p)}</td><td>${t.fp}</td><td>${f1(t.q)}</td><td>${f1(t.qc, 1)}</td><td>${f1(t.q2)}</td><td>${f1(t.s2)}</td><td>${f1(t.isec, 1)} → ${f1(t.isec2, 1)} A</td></tr>`).join('')}<tr class="tot"><td>Total</td><td>${f1(S.P)}</td><td>${f1(S.fp, 4)}</td><td>${f1(S.Q)}</td><td>${f1(S.qc, 1)}</td><td>${f1(S.q2)}</td><td>${f1(S.s2, 1)}</td><td></td></tr></table><div class="note">Cobro de reactiva (CREG 015-2018): permitido ${f1(S.qperm)} kVAR (50 % de P); exceso actual ${f1(Math.max(0, S.qexc))} kVAR. ${S.qexc > 0 ? `Con ${f1(S.qexc, 0)} kVAR se elimina el cobro; con ${f1(S.qc, 1)} kVAR se llega a FP 0,95.` : 'No hay exceso de reactiva.'}</div>`;
+  if (k === 'cierre') return `<h3>Conclusiones</h3><div class="cards"><div><div class="k">Medida</div><div class="v" style="font-size:17px">Indirecta en AT</div><div class="s">Frontera ${Vp} kV y ${TR.map(t => t.id).join(', ')} (RA8-028)</div></div><div><div class="k">Bahía ${Vp} kV</div><div class="v" style="font-size:17px">Fusible ${S.fus44 ?? '> 200'} A</div><div class="s">+ seccionador bajo carga ${S.sbc ?? '> 600'} A (RA8-060)</div></div><div><div class="k">Distribución</div><div class="v" style="font-size:17px">${np} poste · ${ni} interior</div><div class="s">RA8-006 · RA8-013</div></div><div><div class="k">Malla</div><div class="v" style="font-size:17px">${M.ok_touch && M.ok_step ? 'Cumple' : 'No cumple'} IEEE 80</div><div class="s">Rg ${f1(M.rg, 3)} Ω</div></div></div>
+  <div class="note"><b style="color:#fcd34d">Por confirmar:</b> impedancias de placa (se usó ${f1(S.Zm)} % en el principal), Scc real de EPM en ${Vp} kV (se usó ${kv(S.Scc)} MVA), si los transformadores interiores son secos o en aceite, pérdidas de cada trafo para el caudal de ventilación y lecturas reales de Wenner y 62 %.</div>`;
+  return '';
+}
+function unifilarSVG() {
+  // líneas rectas (sin arcos) hacia cada tablero
+  const n = TR.length, w = 1100, h = 470, sp = n > 1 ? Math.min(120, 960 / (n - 1)) : 0, x00 = 550 - sp * (n - 1) / 2, xs = TR.map((t, i) => x00 + i * sp);
+  const fs = sp && sp < 95 ? 9 : 10;
+  let s = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="background:#0b1220;border-radius:10px" font-family="Consolas,monospace" font-size="11">`;
+  const L = (x1, y1, x2, y2, c = '#60a5fa', sw = 2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${sw}"/>`;
+  const Tx = (x, y, t, c = '#cbd5e1', a = 'start', fz = 11) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}" font-size="${fz}">${t}</text>`;
+  const bx = (x, y, t) => `<rect x="${x - 8}" y="${y}" width="16" height="16" fill="none" stroke="#60a5fa" stroke-width="1.8"/>` + Tx(x + 14, y + 12, t);
+  const X0 = 550;
+  s += Tx(X0, 18, `RED EPM ${kv(S.V44)} kV · Scc ${kv(S.Scc)} MVA · Icc ${f1(S.icc44)} kA`, '#f87171', 'middle', 12);
+  s += L(X0, 24, X0, 40);
+  [['Seccionador 52 kV 1250 A + PAT', 40], ['DPS ZnO 60 kV · 10 kA', 66], [`TC ${S.id44 <= 200 ? '100-200' : '300-600'}/1-1-1 A · TP 52 kV`, 92], [`Fusible ${S.fus44 ?? '> 200'} A`, 118], [`Seccionador bajo carga ${S.sbc ?? '> 600'} A`, 144]].forEach(([t, y]) => { s += bx(X0, y, t) + L(X0, y + 16, X0, y + 26); });
+  s += `<circle cx="${X0}" cy="186" r="15" fill="none" stroke="#e2e8f0" stroke-width="2"/><circle cx="${X0}" cy="206" r="15" fill="none" stroke="#e2e8f0" stroke-width="2"/>` + Tx(X0 + 24, 192, `TRAFO ${kv(S.S)} kVA ${kv(S.V44)}/${kv(S.V13)} kV Dyn Z ${f1(S.Zm)} %`, '#fff') + Tx(X0 + 24, 207, `In ${f1(S.ipn44)} / ${f1(S.ipn13)} A · carga ${f1(S.carg)} %`, '#94a3b8');
+  s += L(X0, 221, X0, 246);
+  const bl = Math.min(xs[0], X0 - 60) - 30, br = Math.max(xs[n - 1], X0 + 60) + 30;
+  s += L(bl, 248, br, 248, '#ef4444', 5) + Tx(bl, 240, `BARRAJE ${kv(S.V13)} kV · Icc ${f1(S.icc13)} kA`, '#fca5a5');
+  TR.forEach((t, i) => {
+    const x = xs[i];
+    s += L(x, 250, x, 276) + `<rect x="${x - 7}" y="276" width="14" height="18" fill="none" stroke="#22c55e" stroke-width="1.8"/>` + Tx(x + 11, 290, t.fusible.replace('Limitador', 'Lim.'), '#86efac', 'start', fs);
+    s += L(x, 294, x, 316) + `<circle cx="${x}" cy="328" r="11" fill="none" stroke="#e2e8f0" stroke-width="1.8"/><circle cx="${x}" cy="342" r="11" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>`;
+    s += Tx(x, 368, `${t.id} ${kv(t.kva)} kVA`, '#fff', 'middle', fs + 1) + Tx(x, 382, `${t.vbt} V · TC ${t.rt}`, '#94a3b8', 'middle', fs);
+    s += L(x, 353, x, 357) + L(x, 387, x, 392) + `<rect x="${x - 7}" y="392" width="14" height="14" fill="none" stroke="#f59e0b" stroke-width="1.8"/>` + Tx(x, 420, `${t.breaker} A · ${t.icu ?? '>200'} kA`, '#fcd34d', 'middle', fs);
+    const bw = Math.min(80, Math.max(50, sp - 8));
+    s += L(x, 406, x, 432) + `<rect x="${x - bw / 2}" y="432" width="${bw}" height="22" rx="4" fill="#0f172a" stroke="#22c55e"/>` + Tx(x, 447, t.montaje === 'poste' ? 'Poste 14 m' : 'Interior', '#86efac', 'middle', fs);
+  });
+  return s + '</svg>';
+}
+function triSVG() {
+  const P = S.P, Q = S.Q, Q2 = S.q2, k = Math.min(380 / P, 260 / Math.max(Q, 1)), x0 = 30, y0 = 300;
+  return `<svg viewBox="0 0 470 330" width="100%" style="background:#0b1220;border-radius:10px" font-family="Consolas,monospace" font-size="12">
+  <line x1="${x0}" y1="${y0}" x2="${x0 + P * k}" y2="${y0}" stroke="#3b82f6" stroke-width="4"/>
+  <line x1="${x0 + P * k}" y1="${y0}" x2="${x0 + P * k}" y2="${y0 - Q * k}" stroke="#ef4444" stroke-width="4"/>
+  <line x1="${x0}" y1="${y0}" x2="${x0 + P * k}" y2="${y0 - Q * k}" stroke="#e2e8f0" stroke-width="3"/>
+  <line x1="${x0}" y1="${y0}" x2="${x0 + P * k}" y2="${y0 - Q2 * k}" stroke="#22c55e" stroke-width="3" stroke-dasharray="7 5"/>
+  <line x1="${x0 + P * k + 8}" y1="${y0 - Q2 * k}" x2="${x0 + P * k + 8}" y2="${y0 - Q * k}" stroke="#22c55e" stroke-width="3"/>
+  <text x="${x0 + 140}" y="${y0 + 22}" fill="#93c5fd">P = ${f1(P)} kW</text>
+  <text x="${x0 + P * k - 120}" y="${y0 - Q * k - 8}" fill="#fca5a5">Q = ${f1(Q)} kVAR</text>
+  <text x="${x0 + 60}" y="${y0 - Q * k * 0.55}" fill="#e2e8f0">S = ${f1(S.Stot)} kVA</text>
+  <text x="${x0 + 150}" y="${y0 - Q2 * k * 0.4}" fill="#86efac">S' = ${f1(S.s2, 1)} kVA</text>
+  <text x="${x0 + P * k - 118}" y="${y0 - (Q + Q2) / 2 * k}" fill="#86efac">Qc = ${f1(S.qc, 1)}</text>
+  <text x="${x0 + 70}" y="${y0 - 8}" fill="#facc15">φ1 = ${f1(S.phi1)}° · φ2 = 18,19°</text></svg>`;
+}
+
+// ====================================================================== INTERFAZ
+let si = 0, bi = 0, showPan = true;
+const $ = id => document.getElementById(id);
+function rowsHTML(sec) { return sec.map(([t, rows]) => `<div class="sec">${t}</div>` + rows.map(r => `<div class="rowk"><span>${r.k}</span><span class="v ${r.hl ? 'hl' : ''}">${r.v}</span>${r.tag ? `<span class="tag ${r.tag}">${r.tag}</span>` : '<span></span>'}</div>`).join('')).join(''); }
+function panelHTML(P, kick) {
+  if (!P) return '';
+  return `<div class="kick ${kick || ''}">${P.kick || ''}</div><h3>${P.h || ''}</h3>${rowsHTML(P.sec || [])}${(P.chk || []).map(c => `<span class="chk ${c[1] ? '' : 'x'}">${c[1] ? '✓' : '✗'} ${c[0]}</span>`).join('')}${P.note ? `<div class="note">${P.note}</div>` : ''}`;
+}
+function show() {
+  const st = STEPS[si], b = st.beats[bi];
+  $('steptitle').innerHTML = `PASO ${String(si).padStart(2, '0')} // <b>${st.n}</b>`;
+  $('counter').textContent = `${String(si + 1).padStart(2, '0')}/${String(STEPS.length).padStart(2, '0')} · ESCENA ${bi + 1}/${st.beats.length}`;
+  [...$('prog').children].forEach((d, i) => d.className = i < si ? 'done' : (i === si ? 'cur' : ''));
+  $('beats').innerHTML = st.beats.length > 1 ? st.beats.map((x, i) => `<button class="${i === bi ? 'on' : ''}" data-i="${i}">${x.n}</button>`).join('') : '';
+  [...$('beats').children].forEach(btn => btn.onclick = () => { bi = +btn.dataset.i; show(); });
+  $('cbeat').textContent = `ESCENA ${bi + 1}/${st.beats.length}`; $('cpaso').textContent = `PASO ${String(si).padStart(2, '0')} · ${st.n}`;
+  $('ctit').textContent = b.t; $('ctxt').textContent = b.txt || '';
+  const hasL = !!b.L, hasR = !!b.Rt || !!b.note;
+  $('left').style.display = showPan && hasL ? 'block' : 'none'; $('left').innerHTML = panelHTML(b.L);
+  let rt = b.Rt ? Object.assign({}, b.Rt) : null; if (b.note) { rt = rt || { kick: 'Nota', h: 'Atención', sec: [] }; rt.note = b.note; }
+  $('right').style.display = showPan && hasR ? 'block' : 'none'; $('right').innerHTML = panelHTML(rt, 'b');
+  $('beats').style.display = st.beats.length > 1 ? 'flex' : 'none';
+  $('left').style.top = st.beats.length > 1 ? '116px' : '78px';
+  if (b.ov) { $('ov').style.display = 'flex'; $('ovbox').innerHTML = ovHTML(b.ov); wireForm(); } else $('ov').style.display = 'none';
+  focus = new Set(b.f || []); only = new Set(b.only || []); if (b.dist) only.add('dist');
+  groundA = b.gA ?? 1; anim = b.anim || null;
+  setLabels(b.lab); goCam(b.cam); dirty = true;
+  $('bPrev').disabled = si === 0 && bi === 0;
+}
+function next() { const st = STEPS[si]; if (bi < st.beats.length - 1) bi++; else if (si < STEPS.length - 1) { si++; bi = 0; } show(); }
+function prev() { if (bi > 0) bi--; else if (si > 0) { si--; bi = STEPS[si].beats.length - 1; } show(); }
+$('bNext').onclick = next; $('bPrev').onclick = prev;
+addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); } if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev(); });
+$('bLab').onclick = () => { showLab = !showLab; $('bLab').classList.toggle('on', !showLab); dirty = true; };
+$('bPan').onclick = () => { showPan = !showPan; $('bPan').classList.toggle('on', !showPan); show(); };
+$('bCam').onclick = () => goCam(STEPS[si].beats[bi].cam);
+function buildProg() {
+  $('prog').innerHTML = STEPS.map((s, i) => `<div data-t="${String(i).padStart(2, '0')} · ${s.n}"></div>`).join('');
+  [...$('prog').children].forEach((d, i) => d.onclick = () => { si = i; bi = 0; show(); });
+}
+function applyData(inp) {
+  INP = inp; D = compute(inp); S = D.sistema; M = D.malla; TR = D.trafos;
+  build(); STEPS = buildSteps(); buildProg(); dirty = true;
+  $('badge').textContent = `⚡ SE ${kv(S.V44)}/${kv(S.V13)} kV · EPM`;
+  try { localStorage.setItem('se44_inputs', JSON.stringify(inp)); } catch (e) { }
+}
+$('bDat').onclick = () => { si = 0; bi = 0; show(); };
+applyData(INP); resize();
+const c0 = STEPS[0].beats[0].cam; Object.assign(cam, { tx: c0[0], ty: c0[1], tz: c0[2], yaw: c0[3] * Math.PI / 180, pitch: c0[4] * Math.PI / 180, dist: c0[5] * 1.4 });
+show(); requestAnimationFrame(loop);
+window.__ok = true;
+</script>
+</body>
+</html>
